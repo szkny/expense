@@ -39,7 +39,11 @@ not edit the mirror directly after migration.
 Web registration, editing, and deletion now commit to SQLite and enqueue a
 durable Sheets sync event in the same database transaction. A background worker
 started with the web server processes the queue; the UI shows per-record and
-overall sync status and supports retrying failed events. The worker records
+overall sync status and supports retrying failed events or interrupting their
+automatic retries. Interrupted events remain queued and block later events for
+the same record until manually resumed; other records continue syncing. The
+long-press record dialog also exposes that record's sync status and controls.
+An in-flight request is allowed to finish. The worker records
 event IDs in the hidden `_expense_sync_log` worksheet in the same atomic Sheets
 batch as the data update, so an uncertain response can be retried safely.
 An exclusive lock in the application data directory prevents multiple server

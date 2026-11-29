@@ -1063,6 +1063,59 @@ img.screenshot {
   color: #b45309;
 }
 
+.sync-status-summary[data-state="interrupted"] {
+  color: #6b7280;
+}
+
+#sheets-sync-label {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  touch-action: manipulation;
+}
+
+.sync-status-summary[data-state="retrying"] #sheets-sync-label {
+  cursor: pointer;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+#interrupt-sheets-sync-dialog {
+  width: min(28rem, calc(100vw - 3rem));
+  padding: 20px;
+  border: none;
+  border-radius: 20px;
+  color: #333;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
+}
+
+#interrupt-sheets-sync-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+#interrupt-sheets-sync-title {
+  margin: 0 0 12px;
+}
+
+.sync-interrupt-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.dark #interrupt-sheets-sync-dialog {
+  background: #1f2937;
+  color: #f3f4f6;
+}
+
+.dark #interrupt-sheets-sync-title {
+  color: #f3f4f6;
+}
+
 .sync-indicator {
   display: inline-block;
   margin-inline-end: 0.35em;
@@ -1087,6 +1140,31 @@ tr[data-sync-status="syncing"] .sync-indicator::before {
 tr[data-sync-status="retrying"] .sync-indicator::before {
   content: "!";
   color: #b45309;
+}
+
+tr[data-sync-status="interrupted"] .sync-indicator::before {
+  content: "Ⅱ";
+  color: #6b7280;
+}
+
+#record-sync-section[data-sync-status="pending"] .sync-indicator::before {
+  content: "◷";
+  color: #b45309;
+}
+
+#record-sync-section[data-sync-status="syncing"] .sync-indicator::before {
+  content: "↻";
+  color: #1d4ed8;
+}
+
+#record-sync-section[data-sync-status="retrying"] .sync-indicator::before {
+  content: "!";
+  color: #b45309;
+}
+
+#record-sync-section[data-sync-status="interrupted"] .sync-indicator::before {
+  content: "Ⅱ";
+  color: #6b7280;
 }
 
 /* テーブル */
@@ -1226,6 +1304,77 @@ tr:nth-child(even) {
   font-weight: bold;
   cursor: pointer;
   color: #666666;
+}
+
+.record-sync-section {
+  margin: 0 0 14px;
+  padding: 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.record-sync-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+#record-sync-heading,
+#selected-record-sync-status {
+  position: relative;
+  top: 4px;
+}
+
+.record-sync-current {
+  display: flex;
+  align-items: center;
+  gap: 0.2em;
+}
+
+#selected-record-sync-indicator {
+  position: relative;
+  top: 4px;
+}
+
+#selected-record-sync-status {
+  text-align: right;
+}
+
+.record-sync-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.record-sync-actions .btn {
+  width: 100%;
+  padding: 9px 12px;
+  font-size: 0.85rem;
+}
+
+.record-sync-actions .btn[hidden] {
+  display: none;
+}
+
+.record-sync-actions .btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+#selected-record-sync-error {
+  margin: 8px 0 0;
+  color: #b91c1c;
+}
+
+.dark .record-sync-section {
+  border-color: #4b5563;
+  background: #111827;
+}
+
+.dark #selected-record-sync-error {
+  color: #fca5a5;
 }
 
 .confirmation-btn-container {

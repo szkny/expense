@@ -13,7 +13,7 @@ import pandas as pd
 import plotly
 from plotly.offline import get_plotlyjs
 
-from fastapi import FastAPI, Request, Form
+from fastapi import FastAPI, Request, Form, Path as FastAPIPath
 from fastapi.responses import (
     Response,
     HTMLResponse,
@@ -452,7 +452,12 @@ def read_root(
             "today": dt.date.today().isoformat(),
             "items": ["[HEAD] 支出タイプ", *server_tools.expense_types],
             "sync_overview": {
-                "counts": {"pending": 0, "syncing": 0, "retrying": 0},
+                "counts": {
+                    "pending": 0,
+                    "syncing": 0,
+                    "retrying": 0,
+                    "interrupted": 0,
+                },
                 "records": {},
             },
             "plotly_version": plotly.__version__,
@@ -517,6 +522,60 @@ def retry_sheets_sync() -> JSONResponse:
         )
     finally:
         log.info("end 'retry_sheets_sync' method")
+
+
+@app.post("/api/sync/interrupt", response_class=JSONResponse)
+def interrupt_sheets_sync() -> JSONResponse:
+    log.info("start 'interrupt_sheets_sync' method")
+    try:
+        server_tools = ServerTools(app, gspread_handler)
+        interrupted = (
+            server_tools.expense_handler.history_store.interrupt_failed_sync_events()
+        )
+        return JSONResponse(
+            content={"interrupted": interrupted},
+            headers={"Cache-Control": "no-store"},
+        )
+    finally:
+        log.info("end 'interrupt_sheets_sync' method")
+
+
+@app.post(
+    "/api/sync/records/{record_id}/interrupt", response_class=JSONResponse
+)
+def interrupt_record_sheets_sync(
+    record_id: int = FastAPIPath(gt=0),
+) -> JSONResponse:
+    try:
+        server_tools = ServerTools(app, gspread_handler)
+        interrupted = (
+            server_tools.expense_handler.history_store.interrupt_sync_events(
+                record_id
+            )
+        )
+        return JSONResponse(
+            content={"interrupted": interrupted},
+            headers={"Cache-Control": "no-store"},
+        )
+    finally:
+        log.info("end 'interrupt_record_sheets_sync' method")
+
+
+@app.post("/api/sync/records/{record_id}/retry", response_class=JSONResponse)
+def retry_record_sheets_sync(
+    record_id: int = FastAPIPath(gt=0),
+) -> JSONResponse:
+    try:
+        server_tools = ServerTools(app, gspread_handler)
+        retried = server_tools.expense_handler.history_store.retry_sync_events(
+            record_id
+        )
+        return JSONResponse(
+            content={"retried": retried},
+            headers={"Cache-Control": "no-store"},
+        )
+    finally:
+        log.info("end 'retry_record_sheets_sync' method")
 
 
 @app.get("/api/ocr/latest", response_class=JSONResponse)

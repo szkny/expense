@@ -465,6 +465,22 @@ class ExpenseHistoryStore:
                 {"before": before, "after": after},
                 dt.datetime.now().isoformat(timespec="seconds"),
             )
+            first_unfinished = connection.execute(
+                """
+                SELECT status, last_error FROM sync_events
+                WHERE record_id = ? AND status != 'synced'
+                ORDER BY sequence LIMIT 1
+                """,
+                (target[0],),
+            ).fetchone()
+            if first_unfinished is not None:
+                connection.execute(
+                    """
+                    UPDATE expenses SET sync_status = ?, sync_error = ?
+                    WHERE id = ?
+                    """,
+                    (first_unfinished[0], first_unfinished[1], target[0]),
+                )
             self._increment_revision(connection)
         self._sync_csv_if_needed()
         return True
@@ -629,7 +645,8 @@ class ExpenseHistoryStore:
                 remaining = connection.execute(
                     """
                     SELECT status, last_error FROM sync_events
-                    WHERE record_id = ? AND status != 'synced'
+                    WHERE record_id = ?
+                      AND status != 'synced'
                     ORDER BY sequence LIMIT 1
                     """,
                     (record_id,),
@@ -658,11 +675,13 @@ class ExpenseHistoryStore:
     def retry_sync_event(self, event_id: str, error_code: str) -> None:
         with self._transaction() as connection:
             event = connection.execute(
-                "SELECT record_id, attempts FROM sync_events WHERE event_id = ?",
+                "SELECT record_id, attempts, status FROM sync_events "
+                "WHERE event_id = ?",
                 (event_id,),
             ).fetchone()
             if event is None:
                 return
+            status = "interrupted" if event[2] == "interrupted" else "retrying"
             delay = min(2 ** min(int(event[1]), 10), 3600)
             next_attempt_at = (
                 dt.datetime.now() + dt.timedelta(seconds=delay)
@@ -670,44 +689,115 @@ class ExpenseHistoryStore:
             connection.execute(
                 """
                 UPDATE sync_events
-                SET status = 'retrying', next_attempt_at = ?, lease_until = '',
+                SET status = ?, next_attempt_at = ?, lease_until = '',
                     last_error = ?
                 WHERE event_id = ?
                 """,
-                (next_attempt_at, error_code[:100], event_id),
+                (status, next_attempt_at, error_code[:100], event_id),
             )
             if event[0] is not None:
                 connection.execute(
                     """
                     UPDATE expenses
-                    SET sync_status = 'retrying', sync_error = ?
+                    SET sync_status = ?, sync_error = ?
                     WHERE id = ?
                     """,
-                    (error_code[:100], event[0]),
+                    (status, error_code[:100], event[0]),
                 )
 
     @_log_method()
     def retry_all_sync_events(self) -> int:
+        return self.retry_sync_events()
+
+    @_log_method()
+    def retry_sync_events(self, record_id: int | None = None) -> int:
         now = dt.datetime.now().isoformat(timespec="seconds")
         with self._transaction() as connection:
             rows = connection.execute(
-                "SELECT record_id FROM sync_events WHERE status = 'retrying'"
+                """
+                SELECT record_id FROM sync_events
+                WHERE status IN ('retrying', 'interrupted')
+                  AND (? IS NULL OR record_id = ?)
+                """,
+                (record_id, record_id),
             ).fetchall()
             connection.execute(
                 """
                 UPDATE sync_events
                 SET status = 'pending', next_attempt_at = ?, lease_until = '',
                     last_error = ''
-                WHERE status = 'retrying'
+                WHERE status IN ('retrying', 'interrupted')
+                  AND (? IS NULL OR record_id = ?)
                 """,
-                (now,),
+                (now, record_id, record_id),
             )
-            record_ids = [row[0] for row in rows if row[0] is not None]
-            connection.executemany(
-                "UPDATE expenses SET sync_status = 'pending', sync_error = '' "
-                "WHERE id = ?",
-                [(record_id,) for record_id in record_ids],
+            record_ids = {int(row[0]) for row in rows if row[0] is not None}
+            for affected_record_id in record_ids:
+                remaining = connection.execute(
+                    """
+                    SELECT status, last_error FROM sync_events
+                    WHERE record_id = ? AND status != 'synced'
+                    ORDER BY sequence LIMIT 1
+                    """,
+                    (affected_record_id,),
+                ).fetchone()
+                if remaining is not None:
+                    connection.execute(
+                        """
+                        UPDATE expenses SET sync_status = ?, sync_error = ?
+                        WHERE id = ?
+                        """,
+                        (
+                            remaining[0],
+                            remaining[1],
+                            affected_record_id,
+                        ),
+                    )
+        return len(rows)
+
+    @_log_method()
+    def interrupt_failed_sync_events(self) -> int:
+        return self.interrupt_sync_events()
+
+    @_log_method()
+    def interrupt_sync_events(self, record_id: int | None = None) -> int:
+        with self._transaction() as connection:
+            rows = connection.execute(
+                """
+                SELECT record_id FROM sync_events
+                WHERE status IN ('retrying', 'syncing')
+                  AND (? IS NULL OR record_id = ?)
+                """,
+                (record_id, record_id),
+            ).fetchall()
+            connection.execute(
+                """
+                UPDATE sync_events
+                SET status = 'interrupted', lease_until = ''
+                WHERE status IN ('retrying', 'syncing')
+                  AND (? IS NULL OR record_id = ?)
+                """,
+                (record_id, record_id),
             )
+            record_ids = {int(row[0]) for row in rows if row[0] is not None}
+            for record_id in record_ids:
+                remaining = connection.execute(
+                    """
+                    SELECT status, last_error FROM sync_events
+                    WHERE record_id = ?
+                      AND status != 'synced'
+                    ORDER BY sequence LIMIT 1
+                    """,
+                    (record_id,),
+                ).fetchone()
+                if remaining is not None:
+                    connection.execute(
+                        """
+                        UPDATE expenses SET sync_status = ?, sync_error = ?
+                        WHERE id = ?
+                        """,
+                        (remaining[0], remaining[1], record_id),
+                    )
         return len(rows)
 
     @_log_method()
@@ -734,6 +824,7 @@ class ExpenseHistoryStore:
                 "pending": counts.get("pending", 0),
                 "syncing": counts.get("syncing", 0),
                 "retrying": counts.get("retrying", 0),
+                "interrupted": counts.get("interrupted", 0),
             },
             "records": {
                 str(row[0]): {

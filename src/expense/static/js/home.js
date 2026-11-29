@@ -95,6 +95,77 @@ async function loadHomeContent() {
 function startSyncStatusPolling() {
   if (syncStatusTimer) return;
   const retryButton = document.getElementById("retry-sheets-sync");
+  const label = document.getElementById("sheets-sync-label");
+  const interruptDialog = document.getElementById(
+    "interrupt-sheets-sync-dialog",
+  );
+  const confirmInterruptButton = document.getElementById(
+    "confirm-interrupt-sheets-sync",
+  );
+  const closeInterruptButton = document.getElementById(
+    "close-interrupt-sheets-sync",
+  );
+
+  const openInterruptDialog = () => {
+    if (
+      document.getElementById("sheets-sync-status")?.dataset.state ===
+        "retrying" &&
+      interruptDialog instanceof HTMLDialogElement &&
+      !interruptDialog.open
+    ) {
+      const error = document.getElementById("interrupt-sheets-sync-error");
+      if (error) error.hidden = true;
+      interruptDialog.showModal();
+    }
+  };
+
+  let longPressTimer;
+  label?.addEventListener("pointerdown", (event) => {
+    if (
+      !event.isPrimary ||
+      event.button !== 0 ||
+      document.getElementById("sheets-sync-status")?.dataset.state !==
+        "retrying"
+    ) {
+      return;
+    }
+    longPressTimer = setTimeout(openInterruptDialog, 600);
+  });
+  for (const eventName of ["pointerup", "pointerleave", "pointercancel"]) {
+    label?.addEventListener(eventName, () => clearTimeout(longPressTimer));
+  }
+  label?.addEventListener("contextmenu", (event) => {
+    event.preventDefault();
+    openInterruptDialog();
+  });
+  label?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      openInterruptDialog();
+    }
+  });
+
+  closeInterruptButton?.addEventListener("click", () =>
+    interruptDialog?.close(),
+  );
+  confirmInterruptButton?.addEventListener("click", async () => {
+    if (!(confirmInterruptButton instanceof HTMLButtonElement)) return;
+    confirmInterruptButton.disabled = true;
+    try {
+      const response = await fetch("/api/sync/interrupt", {
+        method: "POST",
+      });
+      if (!response.ok) throw new Error("自動再試行を中断できませんでした。");
+      interruptDialog?.close();
+      await refreshSyncStatus();
+    } catch {
+      const error = document.getElementById("interrupt-sheets-sync-error");
+      if (error) error.hidden = false;
+    } finally {
+      confirmInterruptButton.disabled = false;
+    }
+  });
+
   retryButton?.addEventListener("click", async () => {
     retryButton.disabled = true;
     try {
@@ -104,6 +175,7 @@ function startSyncStatusPolling() {
       retryButton.disabled = false;
     }
   });
+  window.addEventListener("expense:sync-status-refresh", refreshSyncStatus);
   refreshSyncStatus();
   syncStatusTimer = setInterval(refreshSyncStatus, 3000);
 }
@@ -117,17 +189,22 @@ async function refreshSyncStatus() {
     const retrying = counts.retrying || 0;
     const syncing = counts.syncing || 0;
     const pending = counts.pending || 0;
+    const interrupted = counts.interrupted || 0;
     const summary = document.getElementById("sheets-sync-status");
     const label = document.getElementById("sheets-sync-label");
     const retryButton = document.getElementById("retry-sheets-sync");
 
     if (retrying) {
       if (label)
-        label.textContent = `Sheets同期エラー。自動で再試行します（${retrying}件）`;
+        label.textContent = `Sheets同期に失敗しました。自動で再試行します（${retrying}件）`;
       if (summary) summary.dataset.state = "retrying";
     } else if (syncing) {
       if (label) label.textContent = `Sheets同期中（${syncing}件）`;
       if (summary) summary.dataset.state = "syncing";
+    } else if (interrupted) {
+      if (label)
+        label.textContent = `Sheets同期を中断しました（${interrupted}件）`;
+      if (summary) summary.dataset.state = "interrupted";
     } else if (pending) {
       if (label) label.textContent = `Sheets同期待ち（${pending}件）`;
       if (summary) summary.dataset.state = "pending";
@@ -135,7 +212,10 @@ async function refreshSyncStatus() {
       if (label) label.textContent = "Sheets同期済み";
       if (summary) summary.dataset.state = "synced";
     }
-    if (retryButton) retryButton.hidden = retrying === 0;
+    if (retryButton) {
+      retryButton.hidden = retrying === 0 && interrupted === 0;
+      retryButton.textContent = interrupted ? "中断分を再開" : "同期を再試行";
+    }
 
     for (const row of document.querySelectorAll("tr[data-record-id]")) {
       const state = overview.records?.[row.dataset.recordId];
@@ -148,11 +228,15 @@ async function refreshSyncStatus() {
           pending: "Sheets同期待ち",
           syncing: "Sheets同期中",
           retrying: "Sheets同期に失敗し再試行中",
+          interrupted: "Sheets同期を中断中",
           synced: "Sheets同期済み",
         }[state.status] || "Sheets同期状態不明";
       indicator.setAttribute("aria-label", stateLabel);
       indicator.title = stateLabel;
     }
+    window.dispatchEvent(
+      new CustomEvent("expense:sync-status-updated", { detail: overview }),
+    );
   } catch {
     // The page remains usable if the sync status endpoint is unavailable.
   }

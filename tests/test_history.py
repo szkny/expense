@@ -287,6 +287,179 @@ class TestHistoryFiles(unittest.TestCase):
             self.assertEqual(store.retry_all_sync_events(), 1)
             self.assertEqual(store.get_sync_overview()["counts"]["pending"], 1)
 
+    def test_interrupted_events_resume_in_order_after_manual_retry(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            store = ExpenseHistoryStore(Path(directory) / "history.log")
+            record_id = store.add(
+                "食費", "昼食", 1000, "2026-04-01T10:00:00.000000"
+            )
+            failed_event = store.claim_next_sync_event()
+            self.assertIsNotNone(failed_event)
+            assert failed_event is not None
+            store.retry_sync_event(failed_event["event_id"], "TimeoutError")
+            self.assertTrue(
+                store.edit(
+                    "2026-04-01",
+                    "食費",
+                    1000,
+                    "昼食",
+                    "2026-04-01",
+                    "外食",
+                    1500,
+                    "夕食",
+                )
+            )
+
+            syncing_id = store.add(
+                "交通費", "電車", 500, "2026-04-01T11:00:00.000000"
+            )
+            active_event = store.claim_next_sync_event()
+            self.assertIsNotNone(active_event)
+            assert active_event is not None
+
+            pending_id = store.add(
+                "日用品", "洗剤", 300, "2026-04-01T12:00:00.000000"
+            )
+            self.assertEqual(store.interrupt_failed_sync_events(), 2)
+
+            overview = store.get_sync_overview()
+            self.assertEqual(
+                overview["counts"],
+                {
+                    "pending": 2,
+                    "syncing": 0,
+                    "retrying": 0,
+                    "interrupted": 2,
+                },
+            )
+            statuses = {
+                int(record_id): state["status"]
+                for record_id, state in overview["records"].items()
+            }
+            self.assertEqual(statuses[record_id], "interrupted")
+            self.assertEqual(statuses[syncing_id], "interrupted")
+            self.assertEqual(statuses[pending_id], "pending")
+
+            unrelated_event = store.claim_next_sync_event()
+            self.assertIsNotNone(unrelated_event)
+            assert unrelated_event is not None
+            self.assertEqual(unrelated_event["record_id"], pending_id)
+            self.assertTrue(
+                store.complete_sync_event(unrelated_event["event_id"])
+            )
+
+            # An in-flight event can finish after the user interrupts retries.
+            self.assertTrue(store.complete_sync_event(active_event["event_id"]))
+            self.assertEqual(store.retry_all_sync_events(), 1)
+
+            resumed_event = store.claim_next_sync_event()
+            self.assertIsNotNone(resumed_event)
+            assert resumed_event is not None
+            self.assertEqual(
+                resumed_event["event_id"], failed_event["event_id"]
+            )
+            self.assertTrue(
+                store.complete_sync_event(resumed_event["event_id"])
+            )
+
+            edited_event = store.claim_next_sync_event()
+            self.assertIsNotNone(edited_event)
+            assert edited_event is not None
+            self.assertEqual(edited_event["record_id"], record_id)
+            self.assertTrue(store.complete_sync_event(edited_event["event_id"]))
+            self.assertIsNone(store.claim_next_sync_event())
+
+    def test_failure_after_interrupt_remains_interrupted(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            store = ExpenseHistoryStore(Path(directory) / "history.log")
+            record_id = store.add(
+                "食費", "昼食", 1000, "2026-04-01T10:00:00.000000"
+            )
+            event = store.claim_next_sync_event()
+            self.assertIsNotNone(event)
+            assert event is not None
+
+            self.assertEqual(store.interrupt_failed_sync_events(), 1)
+            store.retry_sync_event(event["event_id"], "TimeoutError")
+
+            overview = store.get_sync_overview()
+            self.assertEqual(overview["counts"]["interrupted"], 1)
+            self.assertEqual(
+                overview["records"][str(record_id)]["status"], "interrupted"
+            )
+            self.assertIsNone(store.claim_next_sync_event())
+
+    def test_record_sync_controls_only_change_the_selected_record(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            store = ExpenseHistoryStore(Path(directory) / "history.log")
+            first_id = store.add(
+                "食費", "昼食", 1000, "2026-04-01T10:00:00.000000"
+            )
+            first_event = store.claim_next_sync_event()
+            self.assertIsNotNone(first_event)
+            assert first_event is not None
+            store.retry_sync_event(first_event["event_id"], "TimeoutError")
+            self.assertTrue(
+                store.edit(
+                    "2026-04-01",
+                    "食費",
+                    1000,
+                    "昼食",
+                    "2026-04-01",
+                    "外食",
+                    1500,
+                    "夕食",
+                )
+            )
+            first_status = next(
+                row[-1]
+                for row in store.records_with_sync_status()
+                if row[0] == first_id
+            )
+            self.assertEqual(first_status, "retrying")
+            second_id = store.add(
+                "交通費", "電車", 500, "2026-04-01T11:00:00.000000"
+            )
+            second_event = store.claim_next_sync_event()
+            self.assertIsNotNone(second_event)
+            assert second_event is not None
+            store.retry_sync_event(second_event["event_id"], "TimeoutError")
+
+            self.assertEqual(store.interrupt_sync_events(first_id), 1)
+            statuses = {
+                int(record_id): state["status"]
+                for record_id, state in store.get_sync_overview()[
+                    "records"
+                ].items()
+            }
+            self.assertEqual(statuses[first_id], "interrupted")
+            self.assertEqual(statuses[second_id], "retrying")
+            self.assertIsNone(store.claim_next_sync_event())
+
+            self.assertEqual(store.retry_sync_events(first_id), 1)
+            resumed_first = store.claim_next_sync_event()
+            self.assertIsNotNone(resumed_first)
+            assert resumed_first is not None
+            self.assertEqual(resumed_first["event_id"], first_event["event_id"])
+            self.assertTrue(
+                store.complete_sync_event(resumed_first["event_id"])
+            )
+            resumed_edit = store.claim_next_sync_event()
+            self.assertIsNotNone(resumed_edit)
+            assert resumed_edit is not None
+            self.assertEqual(resumed_edit["record_id"], first_id)
+            self.assertTrue(store.complete_sync_event(resumed_edit["event_id"]))
+
+            statuses = {
+                int(record_id): state["status"]
+                for record_id, state in store.get_sync_overview()[
+                    "records"
+                ].items()
+            }
+            self.assertEqual(statuses[second_id], "retrying")
+
     def test_failed_record_blocks_its_later_events_but_not_other_records(
         self,
     ) -> None:

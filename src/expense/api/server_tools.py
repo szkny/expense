@@ -284,7 +284,12 @@ class ServerTools(Base):
         except Exception:
             log.exception("Failed to get Sheets synchronization status.")
             sync_overview = {
-                "counts": {"pending": 0, "syncing": 0, "retrying": 0},
+                "counts": {
+                    "pending": 0,
+                    "syncing": 0,
+                    "retrying": 0,
+                    "interrupted": 0,
+                },
                 "records": {},
             }
 

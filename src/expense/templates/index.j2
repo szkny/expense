@@ -159,6 +159,26 @@
         <div id="confirmation-dialog" class="confirm">
           <h3> {{ icons.get("confirm_dialog", "🛠️") }} レコードを編集 </h3>
           <button id="confirmation-close-btn" type="button" class="btn-close"> ✕ </button>
+          <section id="record-sync-section" class="record-sync-section"
+            aria-labelledby="record-sync-heading">
+            <div class="record-sync-heading">
+              <strong id="record-sync-heading">Sheets同期</strong>
+              <span class="record-sync-current">
+                <span id="selected-record-sync-indicator" class="sync-indicator"
+                  role="img" aria-label="Sheets同期済み"></span>
+                <span id="selected-record-sync-status" role="status"></span>
+              </span>
+            </div>
+            <div class="record-sync-actions">
+              <button id="interrupt-selected-sync" class="btn secondary" type="button" hidden>
+                自動再試行を中断
+              </button>
+              <button id="retry-selected-sync" class="btn" type="button" hidden>
+                このレコードを再同期
+              </button>
+            </div>
+            <p id="selected-record-sync-error" role="alert" hidden></p>
+          </section>
           <div class="confirmation-btn-container">
             <form method="post" action="/edit">
               <input type="hidden" id="target-record-date" name="target_date">
@@ -222,8 +242,8 @@
               {% for record in records %}
               <tr data-record-id="{{ record.record_id }}" data-sync-status="{{ record.sync_status | default('synced') }}">
                 <td><span class="sync-indicator" role="img"
-                    aria-label="{% if record.sync_status == 'retrying' %}Sheets同期に失敗し再試行中{% elif record.sync_status == 'pending' %}Sheets同期待ち{% elif record.sync_status == 'syncing' %}Sheets同期中{% else %}Sheets同期済み{% endif %}"
-                    title="{% if record.sync_status == 'retrying' %}Sheets同期に失敗し再試行中{% elif record.sync_status == 'pending' %}Sheets同期待ち{% elif record.sync_status == 'syncing' %}Sheets同期中{% else %}Sheets同期済み{% endif %}"></span>{{ record.date }}</td>
+                    aria-label="{% if record.sync_status == 'retrying' %}Sheets同期に失敗し再試行中{% elif record.sync_status == 'interrupted' %}Sheets同期を中断中{% elif record.sync_status == 'pending' %}Sheets同期待ち{% elif record.sync_status == 'syncing' %}Sheets同期中{% else %}Sheets同期済み{% endif %}"
+                    title="{% if record.sync_status == 'retrying' %}Sheets同期に失敗し再試行中{% elif record.sync_status == 'interrupted' %}Sheets同期を中断中{% elif record.sync_status == 'pending' %}Sheets同期待ち{% elif record.sync_status == 'syncing' %}Sheets同期中{% else %}Sheets同期済み{% endif %}"></span>{{ record.date }}</td>
                 <td>{{ record.expense_type }}</td>
                 <td>¥{{ "{:,}".format(record.expense_amount) }}</td>
                 <td class="memo">{{ record.expense_memo }}</td>
@@ -234,24 +254,37 @@
         </div>
         {% set sync_counts = sync_overview.counts %}
         <div id="sheets-sync-status" class="sync-status-summary"
-          data-state="{% if sync_counts.retrying %}retrying{% elif sync_counts.syncing %}syncing{% elif sync_counts.pending %}pending{% else %}synced{% endif %}"
+          data-state="{% if sync_counts.retrying %}retrying{% elif sync_counts.syncing %}syncing{% elif sync_counts.interrupted %}interrupted{% elif sync_counts.pending %}pending{% else %}synced{% endif %}"
           role="status" aria-live="polite">
-          <span id="sheets-sync-label">
+          <button id="sheets-sync-label" type="button" aria-haspopup="dialog"
+            aria-controls="interrupt-sheets-sync-dialog" title="Sheets同期に失敗した場合、表示を長押しすると自動再試行を中断できます">
             {% if sync_counts.retrying %}
             Sheets同期に失敗しました。自動で再試行します（{{ sync_counts.retrying }}件）
             {% elif sync_counts.syncing %}
             Sheets同期中（{{ sync_counts.syncing }}件）
+            {% elif sync_counts.interrupted %}
+            Sheets同期を中断しました（{{ sync_counts.interrupted }}件）
             {% elif sync_counts.pending %}
             Sheets同期待ち（{{ sync_counts.pending }}件）
             {% else %}
             Sheets同期済み
             {% endif %}
-          </span>
+          </button>
           <button id="retry-sheets-sync" class="small-btn" type="button"
-            {% if not sync_counts.retrying %} hidden {% endif %}>
-            同期を再試行
+            {% if not sync_counts.retrying and not sync_counts.interrupted %} hidden {% endif %}>
+            {% if sync_counts.interrupted %}中断分を再開{% else %}同期を再試行{% endif %}
           </button>
         </div>
+        <dialog id="interrupt-sheets-sync-dialog" aria-labelledby="interrupt-sheets-sync-title">
+          <h2 id="interrupt-sheets-sync-title">Sheets同期の自動再試行を中断</h2>
+          <p>失敗中のイベントを保持したまま、自動再試行を止めます。同じレコードの後続同期は保留され、他のレコードの同期は続きます。</p>
+          <p>送信中の処理は停止できません。成功すれば完了し、失敗した場合は自動再試行せず中断状態になります。</p>
+          <p id="interrupt-sheets-sync-error" role="alert" hidden>自動再試行を中断できませんでした。時間をおいて再度お試しください。</p>
+          <div class="sync-interrupt-dialog-actions">
+            <button id="close-interrupt-sheets-sync" class="btn secondary" type="button">戻る</button>
+            <button id="confirm-interrupt-sheets-sync" class="btn" type="button">自動再試行を中断</button>
+          </div>
+        </dialog>
         <div id="total-amount" style="display: none"></div>
       </div>
     </div>

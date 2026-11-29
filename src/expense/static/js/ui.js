@@ -562,6 +562,16 @@ export function initRecordEditor() {
 
   const dialog = document.getElementById("confirmation-dialog");
   const closeBtn = document.getElementById("confirmation-close-btn");
+  const syncSection = document.getElementById("record-sync-section");
+  const syncIndicator = document.getElementById(
+    "selected-record-sync-indicator",
+  );
+  const syncStatus = document.getElementById("selected-record-sync-status");
+  const interruptSyncButton = document.getElementById(
+    "interrupt-selected-sync",
+  );
+  const retrySyncButton = document.getElementById("retry-selected-sync");
+  const syncError = document.getElementById("selected-record-sync-error");
 
   const fields = {
     delete: ["date", "type", "amount", "memo"],
@@ -576,6 +586,46 @@ export function initRecordEditor() {
         `${group === "new" ? "new-expense" : group + "-record"}-${field}`,
       );
     }
+  }
+
+  let selectedRow;
+
+  function updateSyncControls(row) {
+    if (
+      !syncSection ||
+      !syncIndicator ||
+      !syncStatus ||
+      !interruptSyncButton ||
+      !retrySyncButton
+    ) {
+      return;
+    }
+    const state = row.dataset.syncStatus || "synced";
+    const labels = {
+      pending: "同期待ち",
+      syncing: "同期中",
+      retrying: "失敗・自動再試行中",
+      interrupted: "中断中。後続の同期も保留中",
+      synced: "同期済み",
+    };
+    const ariaLabels = {
+      pending: "Sheets同期待ち",
+      syncing: "Sheets同期中",
+      retrying: "Sheets同期に失敗し再試行中",
+      interrupted: "Sheets同期を中断中",
+      synced: "Sheets同期済み",
+    };
+    const label = labels[state] || "同期状態不明";
+    syncSection.dataset.syncStatus = state;
+    syncStatus.textContent = label;
+    syncIndicator.setAttribute(
+      "aria-label",
+      ariaLabels[state] || "Sheets同期状態不明",
+    );
+    interruptSyncButton.hidden = state !== "retrying";
+    retrySyncButton.hidden = state !== "retrying" && state !== "interrupted";
+    retrySyncButton.textContent =
+      state === "interrupted" ? "中断分を再同期" : "今すぐ再試行";
   }
 
   function showOverlay(row) {
@@ -598,8 +648,59 @@ export function initRecordEditor() {
     elements.new.amount.value = amount;
     elements.new.memo.value = memo;
 
+    selectedRow = row;
+    if (syncError) syncError.hidden = true;
+    updateSyncControls(row);
     overlay.style.display = "flex";
   }
+
+  async function runRecordSyncAction(action, button) {
+    const row = selectedRow;
+    if (!row || !(button instanceof HTMLButtonElement)) return;
+    const recordId = row.dataset.recordId;
+    if (!recordId) return;
+
+    button.disabled = true;
+    if (syncError) syncError.hidden = true;
+    try {
+      const response = await fetch(
+        `/api/sync/records/${encodeURIComponent(recordId)}/${action}`,
+        { method: "POST" },
+      );
+      if (!response.ok) throw new Error("同期状態を更新できませんでした。");
+      const result = await response.json();
+      if (action === "interrupt" && result.interrupted) {
+        row.dataset.syncStatus = "interrupted";
+      } else if (action === "retry" && result.retried) {
+        row.dataset.syncStatus = "pending";
+      }
+      if (selectedRow === row) updateSyncControls(row);
+      window.dispatchEvent(new Event("expense:sync-status-refresh"));
+    } catch {
+      if (syncError && selectedRow === row) {
+        syncError.textContent =
+          "同期状態を更新できませんでした。再度お試しください。";
+        syncError.hidden = false;
+      }
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  interruptSyncButton?.addEventListener("click", () =>
+    runRecordSyncAction("interrupt", interruptSyncButton),
+  );
+  retrySyncButton?.addEventListener("click", () =>
+    runRecordSyncAction("retry", retrySyncButton),
+  );
+
+  window.addEventListener("expense:sync-status-updated", (event) => {
+    if (!selectedRow || !event.detail?.records) return;
+    const state = event.detail.records[selectedRow.dataset.recordId];
+    if (!state) return;
+    selectedRow.dataset.syncStatus = state.status;
+    updateSyncControls(selectedRow);
+  });
 
   let pressTimer;
   const longPressTime = 500;
@@ -624,12 +725,14 @@ export function initRecordEditor() {
   if (closeBtn) {
     closeBtn.addEventListener("click", () => {
       overlay.style.display = "none";
+      selectedRow = null;
     });
   }
 
   overlay.addEventListener("click", function (e) {
     if (dialog && !dialog.contains(e.target)) {
       overlay.style.display = "none";
+      selectedRow = null;
     }
   });
 }

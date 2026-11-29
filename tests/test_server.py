@@ -97,7 +97,12 @@ class TestRecurringExpenseDialog(unittest.TestCase):
                 }
             ],
             "sync_overview": {
-                "counts": {"pending": 1, "syncing": 0, "retrying": 0},
+                "counts": {
+                    "pending": 1,
+                    "syncing": 0,
+                    "retrying": 0,
+                    "interrupted": 0,
+                },
                 "records": {"7": {"status": "pending", "error": ""}},
             },
             "recurring_expenses": [
@@ -133,6 +138,13 @@ class TestRecurringExpenseDialog(unittest.TestCase):
             'data-record-id="7" data-sync-status="pending"', response.text
         )
         self.assertIn("Sheets同期待ち（1件）", response.text)
+        self.assertIn('id="record-sync-section"', response.text)
+        self.assertIn('id="selected-record-sync-indicator"', response.text)
+        self.assertLess(
+            response.text.index('id="record-sync-section"'),
+            response.text.index('action="/edit"'),
+        )
+        self.assertIn("このレコードを再同期", response.text)
 
 
 class TestHomeShell(unittest.TestCase):
@@ -261,6 +273,49 @@ class TestSyncStatusRoutes(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"retried": 3})
         tools.expense_handler.history_store.retry_all_sync_events.assert_called_once_with()
+
+    def test_interrupt_route_stops_automatic_retries(self) -> None:
+        tools = Mock()
+        tools.expense_handler.history_store.interrupt_failed_sync_events.return_value = (
+            4
+        )
+        with patch("expense.api.server.ServerTools", return_value=tools):
+            response = TestClient(app).post("/api/sync/interrupt")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["cache-control"], "no-store")
+        self.assertEqual(response.json(), {"interrupted": 4})
+        tools.expense_handler.history_store.interrupt_failed_sync_events.assert_called_once_with()
+
+    def test_record_interrupt_and_retry_routes_are_scoped(self) -> None:
+        tools = Mock()
+        tools.expense_handler.history_store.interrupt_sync_events.return_value = (
+            1
+        )
+        tools.expense_handler.history_store.retry_sync_events.return_value = 2
+        with patch("expense.api.server.ServerTools", return_value=tools):
+            interrupt_response = TestClient(app).post(
+                "/api/sync/records/7/interrupt"
+            )
+            retry_response = TestClient(app).post("/api/sync/records/7/retry")
+
+        self.assertEqual(interrupt_response.status_code, 200)
+        self.assertEqual(interrupt_response.json(), {"interrupted": 1})
+        self.assertEqual(retry_response.status_code, 200)
+        self.assertEqual(retry_response.json(), {"retried": 2})
+        tools.expense_handler.history_store.interrupt_sync_events.assert_called_once_with(
+            7
+        )
+        tools.expense_handler.history_store.retry_sync_events.assert_called_once_with(
+            7
+        )
+
+    def test_record_sync_routes_reject_nonpositive_record_ids(self) -> None:
+        with patch("expense.api.server.ServerTools") as server_tools:
+            response = TestClient(app).post("/api/sync/records/0/interrupt")
+
+        self.assertEqual(response.status_code, 422)
+        server_tools.assert_not_called()
 
 
 class TestAssetManagementShell(unittest.TestCase):
