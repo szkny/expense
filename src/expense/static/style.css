@@ -128,6 +128,12 @@ hr {
   position: static;
 }
 
+dialog,
+.confirm {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
 /* カード */
 .card {
   position: relative;
@@ -143,8 +149,9 @@ hr {
   max-height: calc(100vh - 3rem);
   overflow-y: auto;
   padding: 20px;
-  border: none;
+  border: 1px solid #d1d5db;
   border-radius: 20px;
+  background-color: rgba(255, 255, 255, 0.88);
   color: #333;
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
 }
@@ -182,7 +189,8 @@ hr {
 }
 
 .dark #recurring-expense-dialog {
-  background: #1f2937;
+  background: rgba(32, 40, 60, 0.9);
+  border-color: #374151;
   color: #f3f4f6;
 }
 
@@ -229,8 +237,9 @@ hr {
   max-height: calc(100vh - 2rem);
   overscroll-behavior: contain;
   padding: 20px;
-  border: none;
+  border: 1px solid #d1d5db;
   border-radius: 20px;
+  background-color: rgba(255, 255, 255, 0.88);
   color: #333;
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.3);
   opacity: 0;
@@ -328,7 +337,8 @@ hr {
 }
 
 .dark #asset-advice-dialog {
-  background: #1f2937;
+  background: rgba(32, 40, 60, 0.9);
+  border-color: #374151;
   color: #f3f4f6;
 }
 
@@ -1086,8 +1096,9 @@ img.screenshot {
 #interrupt-sheets-sync-dialog {
   width: min(28rem, calc(100vw - 3rem));
   padding: 20px;
-  border: none;
+  border: 1px solid #d1d5db;
   border-radius: 20px;
+  background-color: rgba(255, 255, 255, 0.88);
   color: #333;
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
 }
@@ -1108,7 +1119,8 @@ img.screenshot {
 }
 
 .dark #interrupt-sheets-sync-dialog {
-  background: #1f2937;
+  background: rgba(32, 40, 60, 0.9);
+  border-color: #374151;
   color: #f3f4f6;
 }
 
@@ -1280,14 +1292,14 @@ tr:nth-child(even) {
 
 /* 確認ダイアログ */
 .confirm {
-  background: #f9fafb;
+  background: rgba(255, 255, 255, 0.88);
   color: #333;
   text-align: left;
   width: 70%;
   max-width: 400px;
   font-size: 0.9rem;
   padding: 14px;
-  border: none;
+  border: 1px solid #d1d5db;
   border-radius: 22px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
   position: relative;
@@ -1576,7 +1588,8 @@ tr:nth-child(even) {
 }
 
 .dark .confirm {
-  background: #1f2937;
+  background: rgba(32, 40, 60, 0.9);
+  border-color: #374151;
   color: #f3f4f6;
 }
 
