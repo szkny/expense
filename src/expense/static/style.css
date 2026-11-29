@@ -1319,10 +1319,10 @@ tr:nth-child(even) {
 }
 
 .record-sync-section {
-  margin: 0 0 14px;
-  padding: 10px;
+  margin: 0 0 10px;
+  padding: 2px 14px;
   border: 1px solid #d1d5db;
-  border-radius: 12px;
+  border-radius: 18px;
   background: #fff;
 }
 
