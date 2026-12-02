@@ -242,12 +242,7 @@ async function restoreCachedChart(config) {
   container.dataset.cacheSavedAt = String(cached.savedAt);
 
   if (config.hasDropdown) {
-    const param = config.dateParam || "month";
-    setupDropdownAndReload(
-      config,
-      cached.options,
-      cached.params[param] || cached.options[0],
-    );
+    setupDropdownAndReload(config, cached.options, cached.options[0]);
   } else {
     setupReloadButtonOnly(config);
   }
@@ -269,9 +264,7 @@ async function restoreCachedChart(config) {
 
 async function loadChartWithCache(config, params = {}) {
   const cached = await restoreCachedChart(config);
-  const refreshParams =
-    cached && Object.keys(params).length === 0 ? cached.params : params;
-  await fetchAndRenderChart(config, refreshParams, Boolean(cached));
+  await fetchAndRenderChart(config, params, Boolean(cached));
 }
 
 export async function fetchAndRenderChart(config, params = {}, force = false) {
