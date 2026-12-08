@@ -2025,6 +2025,7 @@ class GraphGenerator(Base):
             ),
             yaxis=dict(range=[y_min - y_margin, y_max + y_margin]),
             hovermode="x unified",
+            hoverdistance=1,
         )
         self._update_layout(fig, theme, ymax_for_format=max(abs(y_min), y_max))
         fig.update_xaxes(range=[fiscal_start, fiscal_end], fixedrange=True)
@@ -2396,6 +2397,7 @@ class GraphGenerator(Base):
             height=390,
             margin=dict(l=12, r=20, t=12, b=36),
             hovermode="x unified",
+            hoverdistance=1,
             dragmode="pan",
             hoverlabel=dict(
                 bgcolor="#111827" if theme == "dark" else "#1f2937",
@@ -2794,6 +2796,7 @@ class GraphGenerator(Base):
         fig.update_layout(
             title="資産推移",
             hovermode="x unified",
+            hoverdistance=1,
             xaxis=dict(
                 showspikes=True,
                 spikemode="across",
@@ -2901,6 +2904,7 @@ class GraphGenerator(Base):
         fig.update_layout(
             title="含み益の推移",
             hovermode="x unified",
+            hoverdistance=1,
         )
         fig.update_yaxes(fixedrange=True)
         graph_html: str = self._figure_to_html(
@@ -3093,6 +3097,7 @@ class GraphGenerator(Base):
         fig.update_layout(
             title="資産ドローダウンの推移",
             hovermode="x unified",
+            hoverdistance=1,
             dragmode="pan",
             yaxis2=dict(
                 overlaying="y",

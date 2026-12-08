@@ -981,6 +981,7 @@ class GraphGeneratorFiscalAssetHistoryChartTest(unittest.TestCase):
         )
 
         self.assertEqual(figure.layout.hovermode, "x unified")
+        self.assertEqual(figure.layout.hoverdistance, 1)
 
 
 class GraphGeneratorFiscalForecastTest(unittest.TestCase):
