@@ -1139,6 +1139,27 @@ img.screenshot {
   color: #15803d;
 }
 
+.asset-summary-sync-indicator {
+  margin-inline-start: 0.2em;
+}
+
+.asset-summary-sync-indicator[data-status="loading"]::before {
+  content: "↻";
+  color: #1d4ed8;
+  animation: asset-summary-sync-spin 1s linear infinite;
+}
+
+.asset-summary-sync-indicator[data-status="error"]::before {
+  content: "!";
+  color: #b45309;
+}
+
+@keyframes asset-summary-sync-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 tr[data-sync-status="pending"] .sync-indicator::before {
   content: "◷";
   color: #b45309;

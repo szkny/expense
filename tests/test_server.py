@@ -475,6 +475,12 @@ class TestAssetManagementShell(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers["cache-control"], "no-store")
         self.assertIn("資産一覧", response.text)
+        self.assertEqual(
+            response.text.count(
+                'class="sync-indicator asset-summary-sync-indicator"'
+            ),
+            1,
+        )
         self.assertIn("TEST", response.text)
         self.assertIn('id="asset-advice-chat"', response.text)
         self.assertIn('id="asset-advice-chat-open"', response.text)

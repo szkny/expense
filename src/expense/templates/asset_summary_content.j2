@@ -7,6 +7,13 @@
     <span class="asset-summary-details">
       {{today.year}}年{{today.month}}月{{today.day}}日
       {{"{:02d}".format(today.hour)}}:{{"{:02d}".format(today.minute)}}時点
+      <span
+        class="sync-indicator asset-summary-sync-indicator"
+        data-status="ready"
+        role="img"
+        aria-label="資産サマリ更新済み"
+        title="資産サマリ更新済み"
+      ></span>
     </span>
   </div>
   <div
