@@ -1,5 +1,6 @@
 // src/expense/static/js/chart.js
 import { initAssetMasking } from "./ui.js";
+import { bindNumberInput, getNumberInputValue } from "./number_input.js";
 
 const allChartConfigs = {
   report: [
@@ -451,7 +452,9 @@ function initAssetSimulation() {
 
   const getParams = () => ({
     annual_yield: yieldInput ? yieldInput.value : "",
-    monthly_investment: investmentInput ? investmentInput.value : "",
+    monthly_investment: investmentInput
+      ? getNumberInputValue(investmentInput)
+      : "",
     duration_years: yearsInput ? yearsInput.value : "",
   });
 
@@ -477,6 +480,8 @@ function initAssetSimulation() {
       console.error("Failed to parse simParams", e);
     }
   }
+
+  if (investmentInput) bindNumberInput(investmentInput);
 
   if (yieldInput && investmentInput && yearsInput && config) {
     const updateSim = () => {

@@ -1,3 +1,5 @@
+import { bindNumberInput, getNumberInputValue } from "./number_input.js";
+
 const GOAL_STORAGE_KEY = "expense.assetGoal";
 const SIMULATION_STORAGE_KEY = "simParams";
 const MAX_PROJECTION_MONTHS = 100 * 12;
@@ -50,8 +52,10 @@ export function initAssetGoal() {
     // The goal card remains usable when browser storage is unavailable.
   }
 
+  bindNumberInput(goalInput);
+
   const render = () => {
-    const goal = Number(goalInput.value);
+    const goal = Number(getNumberInputValue(goalInput));
     incomeElement.textContent = "";
     const currentAmountText =
       currentAmountElement.dataset.originalValue?.replace(/[^\d.-]/g, "") || "";
@@ -127,7 +131,7 @@ export function initAssetGoal() {
       return;
     }
 
-    const monthlyInvestment = Number(investmentInput.value);
+    const monthlyInvestment = Number(getNumberInputValue(investmentInput));
     if (
       !Number.isFinite(annualYield) ||
       annualYield < -100 ||
@@ -164,7 +168,7 @@ export function initAssetGoal() {
 
   goalInput.addEventListener("input", () => {
     try {
-      localStorage.setItem(GOAL_STORAGE_KEY, goalInput.value);
+      localStorage.setItem(GOAL_STORAGE_KEY, getNumberInputValue(goalInput));
     } catch {
       // Rendering does not depend on persistence.
     }
