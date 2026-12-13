@@ -7,6 +7,10 @@ export function initAssetGoal() {
   const currentAmountElement = document.getElementById("total-asset-amount");
   const percentElement = document.getElementById("asset-goal-percent");
   const progressElement = document.getElementById("asset-goal-progress");
+  const dailySpendingElement = document.getElementById(
+    "asset-goal-daily-spending",
+  );
+  const dailyAmountElement = document.getElementById("asset-goal-daily-amount");
   const estimateElement = document.getElementById("asset-goal-estimate");
   const incomeElement = document.getElementById("asset-goal-income");
   const yieldInput = document.getElementById("sim-yield");
@@ -51,6 +55,20 @@ export function initAssetGoal() {
     const currentAmount = currentAmountText
       ? Number(currentAmountText)
       : Number.NaN;
+    if (
+      Number.isFinite(currentAmount) &&
+      currentAmount >= 0 &&
+      dailySpendingElement &&
+      dailyAmountElement
+    ) {
+      dailySpendingElement.hidden = false;
+      if (!dailyAmountElement.dataset.originalValue) {
+        const dailyAmount = Math.floor((currentAmount * 0.0001) / 100) * 100;
+        const formattedDailyAmount = dailyAmount.toLocaleString("ja-JP");
+        dailyAmountElement.dataset.originalValue = formattedDailyAmount;
+        dailyAmountElement.textContent = formattedDailyAmount;
+      }
+    }
     if (!Number.isFinite(goal) || goal <= 0) {
       percentElement.textContent = "目標額を入力してください";
       progressElement.value = 0;
