@@ -11,6 +11,9 @@ export function initAssetGoal() {
     "asset-goal-daily-spending",
   );
   const dailyAmountElement = document.getElementById("asset-goal-daily-amount");
+  const monthlyAmountElement = document.getElementById(
+    "asset-goal-monthly-amount",
+  );
   const estimateElement = document.getElementById("asset-goal-estimate");
   const incomeElement = document.getElementById("asset-goal-income");
   const yieldInput = document.getElementById("sim-yield");
@@ -59,15 +62,18 @@ export function initAssetGoal() {
       Number.isFinite(currentAmount) &&
       currentAmount >= 0 &&
       dailySpendingElement &&
-      dailyAmountElement
+      dailyAmountElement &&
+      monthlyAmountElement
     ) {
       dailySpendingElement.hidden = false;
-      if (!dailyAmountElement.dataset.originalValue) {
-        const dailyAmount = Math.floor((currentAmount * 0.0001) / 100) * 100;
-        const formattedDailyAmount = dailyAmount.toLocaleString("ja-JP");
-        dailyAmountElement.dataset.originalValue = formattedDailyAmount;
-        dailyAmountElement.textContent = formattedDailyAmount;
-      }
+      const dailyAmount = Math.floor((currentAmount * 0.0001) / 100) * 100;
+      const monthlyAmount = dailyAmount * 30;
+      const formattedDailyAmount = dailyAmount.toLocaleString("ja-JP");
+      const formattedMonthlyAmount = monthlyAmount.toLocaleString("ja-JP");
+      dailyAmountElement.dataset.originalValue = formattedDailyAmount;
+      dailyAmountElement.textContent = formattedDailyAmount;
+      monthlyAmountElement.dataset.originalValue = formattedMonthlyAmount;
+      monthlyAmountElement.textContent = formattedMonthlyAmount;
     }
     if (!Number.isFinite(goal) || goal <= 0) {
       percentElement.textContent = "目標額を入力してください";
