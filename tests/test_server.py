@@ -119,7 +119,9 @@ class TestRecurringExpenseDialog(unittest.TestCase):
             "plotlyjs": "",
             "today_total": 0,
             "monthly_total": 0,
+            "monthly_daily_average": 0,
             "prev_monthly_total": 0,
+            "prev_monthly_daily_average": 0,
         }
 
         with patch("expense.api.server.ServerTools", return_value=server_tools):
@@ -127,6 +129,8 @@ class TestRecurringExpenseDialog(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers["cache-control"], "no-store")
+        self.assertIn("(¥0/日)", response.text)
+        self.assertIn("前月の支出金額 : ¥0 (¥0/日)", response.text)
         self.assertIn("この内容で登録しますか？", response.text)
         self.assertIn("3,000円", response.text)
         self.assertIn("&lt;script&gt;", response.text)
@@ -1105,7 +1109,9 @@ class TestReportSummary(unittest.TestCase):
 
         self.assertEqual(result["today_total"], 500)
         self.assertEqual(result["monthly_total"], 600)
+        self.assertEqual(result["monthly_daily_average"], 24)
         self.assertEqual(result["prev_monthly_total"], 400)
+        self.assertEqual(result["prev_monthly_daily_average"], 12)
 
     def test_monthly_total_uses_next_year_as_december_end(self) -> None:
         server_tools = ServerTools.__new__(ServerTools)
@@ -1130,7 +1136,9 @@ class TestReportSummary(unittest.TestCase):
 
         self.assertEqual(result["today_total"], 200)
         self.assertEqual(result["monthly_total"], 300)
+        self.assertEqual(result["monthly_daily_average"], 21)
         self.assertEqual(result["prev_monthly_total"], 400)
+        self.assertEqual(result["prev_monthly_daily_average"], 13)
 
 
 class TestSimulationAverages(unittest.TestCase):

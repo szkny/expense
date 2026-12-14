@@ -201,11 +201,16 @@ class ServerTools(Base):
         today_total = calc_total(today, tomorrow)
         monthly_total = calc_total(month_start, next_month_start)
         prev_monthly_total = calc_total(prev_month_start, month_start)
+        monthly_daily_average = monthly_total // t.day
+        prev_month_days = (month_start - prev_month_start).days
+        prev_monthly_daily_average = prev_monthly_total // prev_month_days
         log.info("end 'generate_report_summary' method")
         return {
             "today_total": today_total,
             "monthly_total": monthly_total,
+            "monthly_daily_average": monthly_daily_average,
             "prev_monthly_total": prev_monthly_total,
+            "prev_monthly_daily_average": prev_monthly_daily_average,
         }
 
     def get_latest_screenshot_data(self) -> dict[str, Any]:
@@ -320,7 +325,9 @@ class ServerTools(Base):
             report_summary = {
                 "today_total": 0,
                 "monthly_total": 0,
+                "monthly_daily_average": 0,
                 "prev_monthly_total": 0,
+                "prev_monthly_daily_average": 0,
             }
 
         log.info("end 'generate_commons' method")

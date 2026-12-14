@@ -297,8 +297,8 @@
       <div id="report-container" class="collapsible-content">
         <div class="summary-list">
           <li> 本日の支出金額 : ¥{{ "{:,}".format(today_total) }} </li>
-          <li> 今月の支出金額 : ¥{{ "{:,}".format(monthly_total) }} </li>
-          <li> 前月の支出金額 : ¥{{ "{:,}".format(prev_monthly_total) }} </li>
+          <li> 今月の支出金額 : ¥{{ "{:,}".format(monthly_total) }} (¥{{ "{:,}".format(monthly_daily_average) }}/日) </li>
+          <li> 前月の支出金額 : ¥{{ "{:,}".format(prev_monthly_total) }} (¥{{ "{:,}".format(prev_monthly_daily_average) }}/日) </li>
         </div>
         <div class="graph-container">
           <hr>
