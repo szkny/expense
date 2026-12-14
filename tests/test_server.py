@@ -1107,6 +1107,31 @@ class TestReportSummary(unittest.TestCase):
         self.assertEqual(result["monthly_total"], 600)
         self.assertEqual(result["prev_monthly_total"], 400)
 
+    def test_monthly_total_uses_next_year_as_december_end(self) -> None:
+        server_tools = ServerTools.__new__(ServerTools)
+        df = pd.DataFrame(
+            {
+                "date": pd.to_datetime(
+                    [
+                        "2026-12-01 00:00",
+                        "2026-12-14 18:30",
+                        "2027-01-01 00:00",
+                        "2026-11-30 00:00",
+                    ]
+                ),
+                "expense_amount": [100, 200, 300, 400],
+            }
+        )
+
+        fixed_now = dt.datetime(2026, 12, 14, 18)
+        with patch("expense.api.server_tools.dt.datetime") as datetime_mock:
+            datetime_mock.today.return_value = fixed_now
+            result = server_tools.generate_report_summary(df)
+
+        self.assertEqual(result["today_total"], 200)
+        self.assertEqual(result["monthly_total"], 300)
+        self.assertEqual(result["prev_monthly_total"], 400)
+
 
 class TestSimulationAverages(unittest.TestCase):
     def test_uses_regular_and_investment_income_only(self) -> None:

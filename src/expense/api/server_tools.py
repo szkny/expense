@@ -184,7 +184,11 @@ class ServerTools(Base):
             )
         )
         next_month_start = pd.Timestamp(
-            dt.date(t.year, t.month + 1 if t.month < 12 else 1, 1)
+            dt.date(
+                t.year + (1 if t.month == 12 else 0),
+                t.month % 12 + 1,
+                1,
+            )
         )
 
         dates = pd.to_datetime(df["date"], errors="coerce")
