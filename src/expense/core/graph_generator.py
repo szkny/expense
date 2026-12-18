@@ -2803,12 +2803,17 @@ class GraphGenerator(Base):
                 spikecolor="#ffffff" if theme == "dark" else "#000000",
                 spikethickness=1,
                 spikedash="dot",
+                fixedrange=False,
             ),
+            dragmode="pan",
             updatemenus=[updatemenu],
         )
         fig.update_yaxes(fixedrange=True)
         graph_html: str = self._figure_to_html(
-            fig, include_plotlyjs, autoscale_yaxis=True
+            fig,
+            include_plotlyjs,
+            config={"scrollZoom": True},
+            autoscale_yaxis=True,
         )
         log.info("end 'generate_asset_monthly_history_chart' method")
         return graph_html
@@ -2905,10 +2910,15 @@ class GraphGenerator(Base):
             title="含み益の推移",
             hovermode="x unified",
             hoverdistance=1,
+            dragmode="pan",
         )
+        fig.update_xaxes(fixedrange=False)
         fig.update_yaxes(fixedrange=True)
         graph_html: str = self._figure_to_html(
-            fig, include_plotlyjs, autoscale_yaxis=True
+            fig,
+            include_plotlyjs,
+            config={"scrollZoom": True},
+            autoscale_yaxis=True,
         )
         log.info("end 'generate_asset_profit_history_chart' method")
         return graph_html

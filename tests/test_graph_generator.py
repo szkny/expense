@@ -99,8 +99,11 @@ class GraphGeneratorAssetProfitHistoryTest(unittest.TestCase):
         self.assertEqual(figure.layout.annotations[0].yshift, 8)
         self.assertEqual(list(figure.layout.yaxis.range), [-150, 300])
         self.assertTrue(figure.layout.yaxis.fixedrange)
+        self.assertFalse(figure.layout.xaxis.fixedrange)
+        self.assertEqual(figure.layout.dragmode, "pan")
         self.assertEqual(graph_html, "<div>chart</div>")
         self.assertTrue(render.call_args.kwargs["autoscale_yaxis"])
+        self.assertTrue(render.call_args.kwargs["config"]["scrollZoom"])
 
     def test_html_renderer_wraps_a_plotly_figure(self) -> None:
         generator = GraphGenerator.__new__(GraphGenerator)
@@ -117,6 +120,29 @@ class GraphGeneratorAssetProfitHistoryTest(unittest.TestCase):
         self.assertEqual(
             generator.generate_asset_profit_history_chart(pd.DataFrame()), ""
         )
+
+
+class GraphGeneratorAssetMonthlyHistoryTest(unittest.TestCase):
+    def test_enables_horizontal_zoom(self) -> None:
+        generator = GraphGenerator.__new__(GraphGenerator)
+        df = pd.DataFrame(
+            {
+                "date": pd.to_datetime(["2026-01-31"]),
+                "valuation": [2_500],
+                "invest_amount": [2_000],
+                "profit": [500],
+                "roi": [25.0],
+            }
+        )
+
+        figure, _, render = capture_chart_figure(
+            generator, generator.generate_asset_monthly_history_chart, df
+        )
+
+        self.assertFalse(figure.layout.xaxis.fixedrange)
+        self.assertTrue(figure.layout.yaxis.fixedrange)
+        self.assertEqual(figure.layout.dragmode, "pan")
+        self.assertTrue(render.call_args.kwargs["config"]["scrollZoom"])
 
 
 class GraphGeneratorAssetRecentlyHistoryTest(unittest.TestCase):
