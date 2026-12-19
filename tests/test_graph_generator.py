@@ -104,6 +104,7 @@ class GraphGeneratorAssetProfitHistoryTest(unittest.TestCase):
         self.assertEqual(graph_html, "<div>chart</div>")
         self.assertTrue(render.call_args.kwargs["autoscale_yaxis"])
         self.assertTrue(render.call_args.kwargs["config"]["scrollZoom"])
+        self.assertTrue(render.call_args.kwargs["clear_hover_on_leave"])
 
     def test_html_renderer_wraps_a_plotly_figure(self) -> None:
         generator = GraphGenerator.__new__(GraphGenerator)
@@ -143,6 +144,7 @@ class GraphGeneratorAssetMonthlyHistoryTest(unittest.TestCase):
         self.assertTrue(figure.layout.yaxis.fixedrange)
         self.assertEqual(figure.layout.dragmode, "pan")
         self.assertTrue(render.call_args.kwargs["config"]["scrollZoom"])
+        self.assertTrue(render.call_args.kwargs["clear_hover_on_leave"])
 
 
 class GraphGeneratorAssetRecentlyHistoryTest(unittest.TestCase):

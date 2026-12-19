@@ -2814,6 +2814,7 @@ class GraphGenerator(Base):
             include_plotlyjs,
             config={"scrollZoom": True},
             autoscale_yaxis=True,
+            clear_hover_on_leave=True,
         )
         log.info("end 'generate_asset_monthly_history_chart' method")
         return graph_html
@@ -2919,6 +2920,7 @@ class GraphGenerator(Base):
             include_plotlyjs,
             config={"scrollZoom": True},
             autoscale_yaxis=True,
+            clear_hover_on_leave=True,
         )
         log.info("end 'generate_asset_profit_history_chart' method")
         return graph_html
