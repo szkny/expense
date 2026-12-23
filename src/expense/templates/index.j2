@@ -218,9 +218,17 @@
           {{ icons.get("link", "🔗") }} スプレッドシートを開く </a>
       </div>
       <div id="record-container" class="collapsible-content">
-        <div class="search-wrapper">
-          <input type="text" id="search-input" placeholder="{{ icons.get('search', '🔍') }} 履歴を検索" />
-          <button id="clear-search" type="button">✕</button>
+        <div class="record-filter-controls">
+          <div class="date-range-filter">
+            <input type="date" id="date-from" aria-label="開始日" />
+            <span>〜</span>
+            <input type="date" id="date-to" aria-label="終了日" />
+            <button id="clear-date-filter" type="button" aria-label="期間をクリア" hidden>✕</button>
+          </div>
+          <div class="search-wrapper">
+            <input type="text" id="search-input" placeholder="{{ icons.get('search', '🔍') }} 履歴を検索" />
+            <button id="clear-search" type="button">✕</button>
+          </div>
         </div>
         <div class="table-container scrollable-table-container">
           <table class="scrollable-table">
@@ -240,7 +248,7 @@
             </thead>
             <tbody>
               {% for record in records %}
-              <tr data-record-id="{{ record.record_id }}" data-sync-status="{{ record.sync_status | default('synced') }}">
+              <tr data-record-id="{{ record.record_id }}" data-sync-status="{{ record.sync_status | default('synced') }}" data-record-date="{{ record.date[:10] }}">
                 <td><span class="sync-indicator" role="img"
                     aria-label="{% if record.sync_status == 'retrying' %}Sheets同期に失敗し再試行中{% elif record.sync_status == 'interrupted' %}Sheets同期を中断中{% elif record.sync_status == 'pending' %}Sheets同期待ち{% elif record.sync_status == 'syncing' %}Sheets同期中{% else %}Sheets同期済み{% endif %}"
                     title="{% if record.sync_status == 'retrying' %}Sheets同期に失敗し再試行中{% elif record.sync_status == 'interrupted' %}Sheets同期を中断中{% elif record.sync_status == 'pending' %}Sheets同期待ち{% elif record.sync_status == 'syncing' %}Sheets同期中{% else %}Sheets同期済み{% endif %}"></span>{{ record.date }}</td>

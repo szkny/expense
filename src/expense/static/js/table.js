@@ -132,8 +132,9 @@ function initializeMemoSuggestions() {
 
 function filterTable() {
   const inputElement = document.getElementById("search-input");
-  if (!inputElement) return;
-  const input = inputElement.value.trim();
+  const input = inputElement?.value.trim() || "";
+  const dateFrom = document.getElementById("date-from")?.value || "";
+  const dateTo = document.getElementById("date-to")?.value || "";
   const table = document.querySelector("table tbody");
   if (!table) return;
   const rows = table.getElementsByTagName("tr");
@@ -161,7 +162,11 @@ function filterTable() {
     }
 
     const score = fuzzyMatch(input, text);
-    if (!input || score > 0) {
+    const recordDate = rows[i].dataset.recordDate || "";
+    const matchesDate =
+      (!dateFrom || recordDate >= dateFrom) &&
+      (!dateTo || recordDate <= dateTo);
+    if ((!input || score > 0) && (isAssetTable || matchesDate)) {
       rows[i].style.display = "";
       if (!isAssetTable) {
         const amountText = cells[2].textContent.replace(/[^\d]/g, "");
@@ -176,7 +181,7 @@ function filterTable() {
   if (!isAssetTable) {
     const totalAmount = document.getElementById("total-amount");
     if (totalAmount) {
-      if (input && total) {
+      if (input || dateFrom || dateTo) {
         totalAmount.textContent = `合計: ¥${total.toLocaleString()}  (${n_match}件)`;
         totalAmount.style.display = "block";
       } else {
@@ -190,6 +195,10 @@ function filterTable() {
   if (clearButton) {
     clearButton.style.display = input ? "block" : "none";
   }
+  const clearDateButton = document.getElementById("clear-date-filter");
+  if (clearDateButton) {
+    clearDateButton.hidden = !dateFrom && !dateTo;
+  }
 }
 
 export function initializeTableFilter() {
@@ -197,10 +206,13 @@ export function initializeTableFilter() {
 
   const searchInput = document.getElementById("search-input");
   if (searchInput) {
-    searchInput.addEventListener("keyup", filterTable);
+    searchInput.addEventListener("input", filterTable);
     // Initial filter on page load in case of back/forward navigation
     filterTable();
   }
+
+  document.getElementById("date-from")?.addEventListener("change", filterTable);
+  document.getElementById("date-to")?.addEventListener("change", filterTable);
 
   const clearButton = document.getElementById("clear-search");
   if (clearButton) {
@@ -212,4 +224,14 @@ export function initializeTableFilter() {
       }
     });
   }
+
+  document
+    .getElementById("clear-date-filter")
+    ?.addEventListener("click", () => {
+      const dateFrom = document.getElementById("date-from");
+      const dateTo = document.getElementById("date-to");
+      if (dateFrom) dateFrom.value = "";
+      if (dateTo) dateTo.value = "";
+      filterTable();
+    });
 }

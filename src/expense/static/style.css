@@ -739,10 +739,56 @@ select:has(option[value=""]:checked) {
   align-items: center;
 }
 
+.record-filter-controls {
+  display: grid;
+  gap: 4px 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 1fr);
+  align-items: center;
+}
+
+.date-range-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.date-range-filter input {
+  min-width: 0;
+  width: auto;
+  flex: 1 1 0;
+  margin: 0;
+  padding: 10px 6px;
+}
+
+#clear-date-filter {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 6px;
+  background: transparent;
+  border: none;
+  color: #666666;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#clear-date-filter[hidden] {
+  display: none;
+}
+
 #search-input {
   flex: 1;
   padding-right: 30px;
   margin-top: 10px;
+}
+
+@media (max-width: 600px) {
+  .record-filter-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .date-range-filter {
+    flex-wrap: wrap;
+  }
 }
 
 #clear-search {
