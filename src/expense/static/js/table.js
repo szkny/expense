@@ -135,6 +135,13 @@ function filterTable() {
   const input = inputElement?.value.trim() || "";
   const dateFrom = document.getElementById("date-from")?.value || "";
   const dateTo = document.getElementById("date-to")?.value || "";
+  const selectedTypes = new Set(
+    Array.from(
+      document.querySelectorAll(
+        "#record-type-options input[type='checkbox']:checked",
+      ),
+    ).map((checkbox) => checkbox.value),
+  );
   const table = document.querySelector("table tbody");
   if (!table) return;
   const rows = table.getElementsByTagName("tr");
@@ -166,7 +173,13 @@ function filterTable() {
     const matchesDate =
       (!dateFrom || recordDate >= dateFrom) &&
       (!dateTo || recordDate <= dateTo);
-    if ((!input || score > 0) && (isAssetTable || matchesDate)) {
+    const matchesType =
+      selectedTypes.size === 0 ||
+      selectedTypes.has(cells[1]?.textContent.trim());
+    if (
+      (!input || score > 0) &&
+      (isAssetTable || (matchesDate && matchesType))
+    ) {
       rows[i].style.display = "";
       if (!isAssetTable) {
         const amountText = cells[2].textContent.replace(/[^\d]/g, "");
@@ -181,7 +194,7 @@ function filterTable() {
   if (!isAssetTable) {
     const totalAmount = document.getElementById("total-amount");
     if (totalAmount) {
-      if (input || dateFrom || dateTo) {
+      if (input || dateFrom || dateTo || selectedTypes.size > 0) {
         totalAmount.textContent = `合計: ¥${total.toLocaleString()}  (${n_match}件)`;
         totalAmount.style.display = "block";
       } else {
@@ -199,10 +212,110 @@ function filterTable() {
   if (clearDateButton) {
     clearDateButton.hidden = !dateFrom && !dateTo;
   }
+  const dateFilterButton = document.getElementById("record-date-filter-button");
+  if (dateFilterButton) {
+    const isActive = Boolean(dateFrom || dateTo);
+    dateFilterButton.setAttribute("aria-pressed", String(isActive));
+    dateFilterButton.dataset.active = String(isActive);
+  }
+  const typeFilterButton = document.getElementById("record-type-filter-button");
+  if (typeFilterButton) {
+    typeFilterButton.textContent =
+      selectedTypes.size === 0 ? "タイプ" : `タイプ (${selectedTypes.size})`;
+    typeFilterButton.setAttribute(
+      "aria-pressed",
+      String(selectedTypes.size > 0),
+    );
+    typeFilterButton.dataset.active = String(selectedTypes.size > 0);
+  }
+}
+
+function closeDialogOnOutsideClick(dialog) {
+  dialog.addEventListener("click", (event) => {
+    const bounds = dialog.getBoundingClientRect();
+    if (
+      event.target === dialog &&
+      (event.clientX < bounds.left ||
+        event.clientX > bounds.right ||
+        event.clientY < bounds.top ||
+        event.clientY > bounds.bottom)
+    ) {
+      dialog.close();
+    }
+  });
+}
+
+function initializeRecordDateFilter() {
+  const dialog = document.getElementById("record-date-filter-dialog");
+  const openButton = document.getElementById("record-date-filter-button");
+  if (!dialog || !openButton) return;
+
+  openButton.addEventListener("click", () => dialog.showModal());
+  closeDialogOnOutsideClick(dialog);
+  document
+    .getElementById("close-record-date-filter")
+    ?.addEventListener("click", () => dialog.close());
+}
+
+function initializeRecordTypeFilter() {
+  const dialog = document.getElementById("record-type-filter-dialog");
+  const options = document.getElementById("record-type-options");
+  const openButton = document.getElementById("record-type-filter-button");
+  if (!dialog || !options || !openButton) return;
+
+  const table = document.querySelector("table tbody");
+  const configuredTypes = Array.from(
+    document.querySelectorAll("#configured-record-type-order [data-type]"),
+    (element) => element.dataset.type,
+  );
+  const types = new Set();
+  configuredTypes.forEach((type) => types.add(type));
+  for (const row of table?.getElementsByTagName("tr") || []) {
+    const type = row.getElementsByTagName("td")[1]?.textContent.trim();
+    if (type) types.add(type);
+  }
+
+  const sortedTypes = Array.from(types);
+  options.replaceChildren(
+    ...sortedTypes.map((type, index) => {
+      const label = document.createElement("label");
+      label.className = "record-type-option";
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.value = type;
+      checkbox.id = `record-type-option-${index}`;
+      checkbox.addEventListener("change", filterTable);
+
+      const name = document.createElement("span");
+      name.textContent = type;
+      label.append(checkbox, name);
+      return label;
+    }),
+  );
+  openButton.disabled = sortedTypes.length === 0;
+
+  openButton.addEventListener("click", () => dialog.showModal());
+  closeDialogOnOutsideClick(dialog);
+  document
+    .getElementById("close-record-type-filter")
+    ?.addEventListener("click", () => dialog.close());
+  document
+    .getElementById("clear-record-type-filter")
+    ?.addEventListener("click", () => {
+      options
+        .querySelectorAll("input[type='checkbox']:checked")
+        .forEach((checkbox) => {
+          checkbox.checked = false;
+        });
+      filterTable();
+    });
 }
 
 export function initializeTableFilter() {
   initializeMemoSuggestions();
+  initializeRecordDateFilter();
+  initializeRecordTypeFilter();
 
   const searchInput = document.getElementById("search-input");
   if (searchInput) {

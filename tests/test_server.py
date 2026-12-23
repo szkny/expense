@@ -86,6 +86,7 @@ class TestRecurringExpenseDialog(unittest.TestCase):
             "n_records": 1,
             "gspread_url": "",
             "items": [],
+            "expense_type_order": ["給与", "食費"],
             "records": [
                 {
                     "record_id": 7,
@@ -144,11 +145,20 @@ class TestRecurringExpenseDialog(unittest.TestCase):
         self.assertIn("Sheets同期待ち（1件）", response.text)
         self.assertIn('id="record-sync-section"', response.text)
         self.assertIn('id="selected-record-sync-indicator"', response.text)
+        self.assertIn('id="record-date-filter-button"', response.text)
+        self.assertIn(
+            'aria-controls="record-date-filter-dialog"', response.text
+        )
+        self.assertIn('id="record-type-filter-button"', response.text)
         self.assertLess(
             response.text.index('id="record-sync-section"'),
             response.text.index('action="/edit"'),
         )
         self.assertIn("このレコードを再同期", response.text)
+        self.assertLess(
+            response.text.index('data-type="給与"'),
+            response.text.index('data-type="食費"'),
+        )
 
 
 class TestHomeShell(unittest.TestCase):
@@ -157,6 +167,7 @@ class TestHomeShell(unittest.TestCase):
             templates=app.state.templates,
             icons={},
             expense_types=["食費", "給与"],
+            expense_type_order=["給与", "食費"],
         )
 
         with patch("expense.api.server.ServerTools", return_value=server_tools):
@@ -199,6 +210,7 @@ class TestGenerateCommons(unittest.TestCase):
         server_tools.config = {"web_ui": {"record_table": {"max_n_records": 1}}}
         server_tools.all_income_types = []
         server_tools.exclude_types = []
+        server_tools.expense_type_order = ["食費"]
         server_tools.icons = {}
         server_tools.generate_items = Mock(return_value=[])
         server_tools.get_latest_screenshot_data = Mock(
@@ -245,6 +257,7 @@ class TestGenerateCommons(unittest.TestCase):
             result = server_tools.generate_commons(Mock(cookies={}))
 
         self.assertEqual(result["n_records"], 1)
+        self.assertEqual(result["expense_type_order"], ["食費"])
         df_records = report_summary.call_args.args[0]
         self.assertTrue(
             pd.api.types.is_datetime64_any_dtype(df_records["date"])

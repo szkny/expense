@@ -218,17 +218,34 @@
           {{ icons.get("link", "🔗") }} スプレッドシートを開く </a>
       </div>
       <div id="record-container" class="collapsible-content">
-        <div class="record-filter-controls">
+        <div class="search-wrapper record-search-wrapper">
+          <input type="text" id="search-input" placeholder="{{ icons.get('search', '🔍') }} 履歴を検索" />
+          <button id="clear-search" type="button">✕</button>
+        </div>
+        <dialog id="record-date-filter-dialog" aria-labelledby="record-date-filter-title">
+          <h2 id="record-date-filter-title">日付で絞り込み</h2>
           <div class="date-range-filter">
             <input type="date" id="date-from" aria-label="開始日" />
             <span>〜</span>
             <input type="date" id="date-to" aria-label="終了日" />
             <button id="clear-date-filter" type="button" aria-label="期間をクリア" hidden>✕</button>
           </div>
-          <div class="search-wrapper">
-            <input type="text" id="search-input" placeholder="{{ icons.get('search', '🔍') }} 履歴を検索" />
-            <button id="clear-search" type="button">✕</button>
+          <div class="record-filter-dialog-actions">
+            <button id="close-record-date-filter" type="button">閉じる</button>
           </div>
+        </dialog>
+        <dialog id="record-type-filter-dialog" aria-labelledby="record-type-filter-title">
+          <h2 id="record-type-filter-title">支出タイプを選択</h2>
+          <div id="record-type-options" class="record-type-options"></div>
+          <div class="record-filter-dialog-actions">
+            <button id="clear-record-type-filter" type="button">選択をクリア</button>
+            <button id="close-record-type-filter" type="button">閉じる</button>
+          </div>
+        </dialog>
+        <div id="configured-record-type-order" hidden>
+          {% for expense_type in expense_type_order %}
+          <span data-type="{{ expense_type }}"></span>
+          {% endfor %}
         </div>
         <div class="table-container scrollable-table-container">
           <table class="scrollable-table">
@@ -240,8 +257,18 @@
             </colgroup>
             <thead>
               <tr>
-                <th>日付</th>
-                <th>タイプ</th>
+                <th>
+                  <button id="record-date-filter-button" class="table-header-filter" type="button"
+                    aria-haspopup="dialog" aria-controls="record-date-filter-dialog" aria-pressed="false">
+                    日付
+                  </button>
+                </th>
+                <th>
+                  <button id="record-type-filter-button" class="table-header-filter" type="button"
+                    aria-haspopup="dialog" aria-controls="record-type-filter-dialog" aria-pressed="false">
+                    タイプ
+                  </button>
+                </th>
                 <th>金額</th>
                 <th>メモ</th>
               </tr>

@@ -451,6 +451,7 @@ def read_root(
             ),
             "today": dt.date.today().isoformat(),
             "items": ["[HEAD] 支出タイプ", *server_tools.expense_types],
+            "expense_type_order": server_tools.expense_type_order,
             "sync_overview": {
                 "counts": {
                     "pending": 0,

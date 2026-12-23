@@ -41,6 +41,11 @@ class ServerTools(Base):
         expense_types_all: dict[str, list] = expense_config.get(
             "expense_types", {}
         )
+        self.expense_type_order: list[str] = [
+            expense_type
+            for configured_types in expense_types_all.values()
+            for expense_type in configured_types
+        ]
         self.income_types: list[str] = expense_types_all.get("income", [])
         self.irregular_income_types: list[str] = expense_types_all.get(
             "irregular_income", []
@@ -338,6 +343,7 @@ class ServerTools(Base):
             "n_records": n_records,
             "gspread_url": "",
             "items": items,
+            "expense_type_order": self.expense_type_order,
             "records": recent_expenses,
             "sync_overview": sync_overview,
             "recurring_expenses": recurring_expenses,
