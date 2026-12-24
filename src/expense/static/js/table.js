@@ -142,15 +142,17 @@ function filterTable() {
       ),
     ).map((checkbox) => checkbox.value),
   );
-  const table = document.querySelector("table tbody");
+  const table = inputElement
+    ?.closest(".collapsible-content")
+    ?.querySelector("table tbody");
   if (!table) return;
   const rows = table.getElementsByTagName("tr");
   let total = 0;
   let n_match = 0;
 
-  const headers = Array.from(document.querySelectorAll("thead th")).map(
-    (th) => th.textContent,
-  );
+  const headers = Array.from(
+    table.closest("table")?.querySelectorAll("thead th") || [],
+  ).map((th) => th.textContent);
   const isAssetTable = headers.includes("銘柄");
 
   for (let i = 0; i < rows.length; i++) {
