@@ -844,6 +844,14 @@ select:has(option[value=""]:checked) {
   margin-top: 16px;
 }
 
+.date-filter-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.date-filter-presets button,
 .record-filter-dialog-actions button {
   width: auto;
   padding: 10px 14px;
@@ -854,6 +862,7 @@ select:has(option[value=""]:checked) {
   cursor: pointer;
 }
 
+.dark .date-filter-presets button,
 .dark .record-filter-dialog-actions button {
   border-color: #4b5563;
   background: #1f2937;

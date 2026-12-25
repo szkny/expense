@@ -253,6 +253,43 @@ function initializeRecordDateFilter() {
   document
     .getElementById("close-record-date-filter")
     ?.addEventListener("click", () => dialog.close());
+
+  const formatDate = (date) =>
+    [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+      .map((part, index) => String(part).padStart(index === 0 ? 4 : 2, "0"))
+      .join("-");
+  dialog.querySelectorAll("[data-date-range]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const today = new Date();
+      const year = today.getFullYear();
+      const month = today.getMonth();
+      let start;
+      let end;
+
+      switch (button.dataset.dateRange) {
+        case "current-month":
+          start = new Date(year, month, 1);
+          end = new Date(year, month + 1, 0);
+          break;
+        case "previous-month":
+          start = new Date(year, month - 1, 1);
+          end = new Date(year, month, 0);
+          break;
+        case "current-fiscal-year": {
+          const fiscalYear = year - Number(month < 3);
+          start = new Date(fiscalYear, 3, 1);
+          end = new Date(fiscalYear + 1, 2, 31);
+          break;
+        }
+        default:
+          return;
+      }
+
+      document.getElementById("date-from").value = formatDate(start);
+      document.getElementById("date-to").value = formatDate(end);
+      filterTable();
+    });
+  });
 }
 
 function initializeRecordTypeFilter() {
