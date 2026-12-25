@@ -138,7 +138,7 @@ function filterTable() {
   const selectedTypes = new Set(
     Array.from(
       document.querySelectorAll(
-        "#record-type-options input[type='checkbox']:checked",
+        "#record-type-options .record-type-option input[type='checkbox']:checked",
       ),
     ).map((checkbox) => checkbox.value),
   );
@@ -210,10 +210,6 @@ function filterTable() {
   if (clearButton) {
     clearButton.style.display = input ? "block" : "none";
   }
-  const clearDateButton = document.getElementById("clear-date-filter");
-  if (clearDateButton) {
-    clearDateButton.hidden = !dateFrom && !dateTo;
-  }
   const dateFilterButton = document.getElementById("record-date-filter-button");
   if (dateFilterButton) {
     const isActive = Boolean(dateFrom || dateTo);
@@ -266,33 +262,88 @@ function initializeRecordTypeFilter() {
   if (!dialog || !options || !openButton) return;
 
   const table = document.querySelector("table tbody");
-  const configuredTypes = Array.from(
-    document.querySelectorAll("#configured-record-type-order [data-type]"),
-    (element) => element.dataset.type,
+  const configuredGroups = Array.from(
+    document.querySelectorAll(
+      "#configured-record-type-order [data-type-group]",
+    ),
+    (group) => ({
+      name: group.dataset.typeGroup,
+      types: Array.from(
+        group.querySelectorAll("[data-type]"),
+        (element) => element.dataset.type,
+      ),
+    }),
   );
   const types = new Set();
-  configuredTypes.forEach((type) => types.add(type));
+  configuredGroups.forEach((group) =>
+    group.types.forEach((type) => types.add(type)),
+  );
   for (const row of table?.getElementsByTagName("tr") || []) {
     const type = row.getElementsByTagName("td")[1]?.textContent.trim();
     if (type) types.add(type);
   }
 
   const sortedTypes = Array.from(types);
+  const assignedTypes = new Set();
+  const groups = configuredGroups.map((group) => {
+    const groupTypes = group.types.filter((type) => {
+      if (!types.has(type) || assignedTypes.has(type)) return false;
+      assignedTypes.add(type);
+      return true;
+    });
+    return { ...group, types: groupTypes };
+  });
+  const ungroupedTypes = sortedTypes.filter((type) => !assignedTypes.has(type));
+  if (ungroupedTypes.length > 0) {
+    groups.push({ name: "その他", types: ungroupedTypes });
+  }
+
+  let typeIndex = 0;
   options.replaceChildren(
-    ...sortedTypes.map((type, index) => {
-      const label = document.createElement("label");
-      label.className = "record-type-option";
+    ...groups.flatMap((group) => {
+      const heading = document.createElement("label");
+      heading.className = "record-type-group-option";
 
-      const checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.value = type;
-      checkbox.id = `record-type-option-${index}`;
-      checkbox.addEventListener("change", filterTable);
+      const groupCheckbox = document.createElement("input");
+      groupCheckbox.type = "checkbox";
+      groupCheckbox.className = "record-type-group-checkbox";
+      groupCheckbox.setAttribute("aria-label", `${group.name}をまとめて選択`);
 
-      const name = document.createElement("span");
-      name.textContent = type;
-      label.append(checkbox, name);
-      return label;
+      const headingText = document.createElement("span");
+      headingText.textContent = group.name;
+      heading.append(groupCheckbox, headingText);
+
+      const typeCheckboxes = [];
+      const typeOptions = group.types.map((type) => {
+        const label = document.createElement("label");
+        label.className = "record-type-option";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.value = type;
+        checkbox.id = `record-type-option-${typeIndex++}`;
+        checkbox.addEventListener("change", () => {
+          updateRecordTypeGroupCheckbox(groupCheckbox, typeCheckboxes);
+          filterTable();
+        });
+        typeCheckboxes.push(checkbox);
+
+        const name = document.createElement("span");
+        name.textContent = type;
+        label.append(checkbox, name);
+        return label;
+      });
+
+      groupCheckbox.disabled = typeCheckboxes.length === 0;
+      groupCheckbox.addEventListener("change", () => {
+        typeCheckboxes.forEach((checkbox) => {
+          checkbox.checked = groupCheckbox.checked;
+        });
+        updateRecordTypeGroupCheckbox(groupCheckbox, typeCheckboxes);
+        filterTable();
+      });
+
+      return [heading, ...typeOptions];
     }),
   );
   openButton.disabled = sortedTypes.length === 0;
@@ -306,12 +357,28 @@ function initializeRecordTypeFilter() {
     .getElementById("clear-record-type-filter")
     ?.addEventListener("click", () => {
       options
-        .querySelectorAll("input[type='checkbox']:checked")
+        .querySelectorAll(".record-type-option input[type='checkbox']:checked")
         .forEach((checkbox) => {
           checkbox.checked = false;
         });
+      options
+        .querySelectorAll(".record-type-group-checkbox")
+        .forEach((checkbox) => {
+          checkbox.checked = false;
+          checkbox.indeterminate = false;
+        });
       filterTable();
     });
+}
+
+function updateRecordTypeGroupCheckbox(groupCheckbox, typeCheckboxes) {
+  const selectedCount = typeCheckboxes.filter(
+    (checkbox) => checkbox.checked,
+  ).length;
+  groupCheckbox.checked =
+    typeCheckboxes.length > 0 && selectedCount === typeCheckboxes.length;
+  groupCheckbox.indeterminate =
+    selectedCount > 0 && selectedCount < typeCheckboxes.length;
 }
 
 export function initializeTableFilter() {

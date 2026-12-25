@@ -87,6 +87,11 @@ class TestRecurringExpenseDialog(unittest.TestCase):
             "gspread_url": "",
             "items": [],
             "expense_type_order": ["給与", "食費"],
+            "record_type_groups": [
+                {"name": "収入", "types": ["給与"]},
+                {"name": "固定費", "types": []},
+                {"name": "変動費", "types": ["食費"]},
+            ],
             "records": [
                 {
                     "record_id": 7,
@@ -150,6 +155,9 @@ class TestRecurringExpenseDialog(unittest.TestCase):
             'aria-controls="record-date-filter-dialog"', response.text
         )
         self.assertIn('id="record-type-filter-button"', response.text)
+        self.assertIn('data-type-group="収入"', response.text)
+        self.assertIn('data-type-group="固定費"', response.text)
+        self.assertIn('data-type-group="変動費"', response.text)
         self.assertLess(
             response.text.index('id="record-sync-section"'),
             response.text.index('action="/edit"'),
@@ -168,6 +176,7 @@ class TestHomeShell(unittest.TestCase):
             icons={},
             expense_types=["食費", "給与"],
             expense_type_order=["給与", "食費"],
+            record_type_groups=[],
         )
 
         with patch("expense.api.server.ServerTools", return_value=server_tools):
@@ -211,6 +220,11 @@ class TestGenerateCommons(unittest.TestCase):
         server_tools.all_income_types = []
         server_tools.exclude_types = []
         server_tools.expense_type_order = ["食費"]
+        server_tools.record_type_groups = [
+            {"name": "収入", "types": []},
+            {"name": "固定費", "types": []},
+            {"name": "変動費", "types": ["食費"]},
+        ]
         server_tools.icons = {}
         server_tools.generate_items = Mock(return_value=[])
         server_tools.get_latest_screenshot_data = Mock(
@@ -258,6 +272,7 @@ class TestGenerateCommons(unittest.TestCase):
 
         self.assertEqual(result["n_records"], 1)
         self.assertEqual(result["expense_type_order"], ["食費"])
+        self.assertEqual(result["record_type_groups"][2]["types"], ["食費"])
         df_records = report_summary.call_args.args[0]
         self.assertTrue(
             pd.api.types.is_datetime64_any_dtype(df_records["date"])

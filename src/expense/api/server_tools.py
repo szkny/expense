@@ -70,6 +70,11 @@ class ServerTools(Base):
         self.expense_types: list[str] = (
             self.all_income_types + self.fixed_types + self.variable_types
         )
+        self.record_type_groups: list[dict[str, Any]] = [
+            {"name": "収入", "types": self.all_income_types},
+            {"name": "固定費", "types": self.fixed_types},
+            {"name": "変動費", "types": self.variable_types},
+        ]
         self.exclude_types: list[str] = expense_config.get("exclude_types", [])
         self.simulation_exclude_types: list[str] = (
             self.exclude_types
@@ -344,6 +349,7 @@ class ServerTools(Base):
             "gspread_url": "",
             "items": items,
             "expense_type_order": self.expense_type_order,
+            "record_type_groups": self.record_type_groups,
             "records": recent_expenses,
             "sync_overview": sync_overview,
             "recurring_expenses": recurring_expenses,

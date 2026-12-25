@@ -228,9 +228,9 @@
             <input type="date" id="date-from" aria-label="開始日" />
             <span>〜</span>
             <input type="date" id="date-to" aria-label="終了日" />
-            <button id="clear-date-filter" type="button" aria-label="期間をクリア" hidden>✕</button>
           </div>
           <div class="record-filter-dialog-actions">
+            <button id="clear-date-filter" type="button">期間をクリア</button>
             <button id="close-record-date-filter" type="button">閉じる</button>
           </div>
         </dialog>
@@ -243,8 +243,12 @@
           </div>
         </dialog>
         <div id="configured-record-type-order" hidden>
-          {% for expense_type in expense_type_order %}
-          <span data-type="{{ expense_type }}"></span>
+          {% for group in record_type_groups %}
+          <div data-type-group="{{ group.name }}">
+            {% for expense_type in group.types %}
+            <span data-type="{{ expense_type }}"></span>
+            {% endfor %}
+          </div>
           {% endfor %}
         </div>
         <div class="table-container scrollable-table-container">
