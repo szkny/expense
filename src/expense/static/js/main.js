@@ -192,6 +192,7 @@ function initNoSpendCalendar() {
         const cell = document.createElement("button");
         cell.type = "button";
         cell.className = "no-spend-day";
+        cell.style.setProperty("--day-index", String(day - 1));
         cell.textContent = String(day);
         cell.disabled = future;
         if (noSpend) cell.classList.add("is-free");
