@@ -80,7 +80,7 @@ class TestRecurringExpenseDialog(unittest.TestCase):
     ) -> None:
         server_tools = Mock(templates=app.state.templates)
         server_tools.generate_commons.return_value = {
-            "icons": {},
+            "icons": {"expense_calendar": "📅"},
             "theme": "light",
             "expense_date_range": ("2026-04-01", "2027-03-31"),
             "n_records": 1,
@@ -141,6 +141,7 @@ class TestRecurringExpenseDialog(unittest.TestCase):
         self.assertIn('id="no-spend-calendar"', response.text)
         self.assertIn('id="no-spend-previous"', response.text)
         self.assertIn('id="no-spend-detail-dialog"', response.text)
+        self.assertIn('class="no-spend-title">📅 カレンダー', response.text)
         self.assertIn("3,000円", response.text)
         self.assertIn("&lt;script&gt;", response.text)
         self.assertNotIn('<script>alert("x")</script>', response.text)

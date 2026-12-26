@@ -98,11 +98,17 @@ available options.
       <td>VAPID public key, private-key environment variable, and subject.</td>
     </tr>
     <tr>
-      <td rowspan="3"><code>web_ui</code></td>
+      <td rowspan="4"><code>web_ui</code></td>
       <td><code>icons</code></td>
       <td><code>object</code></td>
       <td><code>See config.json</code></td>
       <td>UI icons.</td>
+    </tr>
+    <tr>
+      <td><code>icons.expense_calendar</code></td>
+      <td><code>string</code></td>
+      <td><code>"🗓️"</code></td>
+      <td>Icon displayed before the calendar card title.</td>
     </tr>
     <tr>
       <td><code>graph.color</code></td>
