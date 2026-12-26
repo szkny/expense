@@ -24,6 +24,7 @@ import {
 
 function onDOMContentLoaded() {
   initCardReordering();
+  initNoSpendCalendar();
   initCollapsibleSections();
   initAssetGoal();
   initAssetAdvisor();
@@ -46,6 +47,135 @@ function onDOMContentLoaded() {
   initNotifications().catch(() => {
     console.error("Web Push initialization failed");
   });
+}
+
+function initNoSpendCalendar() {
+  const calendar = document.getElementById("no-spend-calendar");
+  const monthLabel = document.getElementById("no-spend-month");
+  const summary = document.getElementById("no-spend-summary");
+  const previousButton = document.getElementById("no-spend-previous");
+  const nextButton = document.getElementById("no-spend-next");
+  if (!calendar || !monthLabel || !summary || !previousButton || !nextButton) {
+    return;
+  }
+
+  const today = new Date();
+  const currentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+  const selectedMonth = new Date(currentMonth);
+  let requestID = 0;
+  let swipeStart = null;
+
+  const renderMonth = async () => {
+    const activeRequestID = ++requestID;
+    const year = selectedMonth.getFullYear();
+    const monthIndex = selectedMonth.getMonth();
+    const month = `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
+    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+    monthLabel.textContent = `${year}年${monthIndex + 1}月`;
+    nextButton.disabled = selectedMonth >= currentMonth;
+    calendar.replaceChildren();
+    summary.textContent = "読み込み中...";
+
+    try {
+      const response = await fetch(
+        `/api/no_spend_days?month=${encodeURIComponent(month)}`,
+        { cache: "no-store" },
+      );
+      if (!response.ok) throw new Error("カレンダーを読み込めませんでした。");
+      const { expense_dates: expenseDates } = await response.json();
+      if (activeRequestID !== requestID) return;
+      const spentDays = new Set(
+        expenseDates.map((date) => Number(date.slice(-2))),
+      );
+      const firstWeekday = new Date(year, monthIndex, 1).getDay();
+      const fragment = document.createDocumentFragment();
+      for (let blank = 0; blank < firstWeekday; blank += 1) {
+        const spacer = document.createElement("span");
+        spacer.className = "no-spend-empty";
+        spacer.setAttribute("aria-hidden", "true");
+        fragment.append(spacer);
+      }
+
+      const isCurrentMonth = selectedMonth.getTime() === currentMonth.getTime();
+      const countedThrough = isCurrentMonth ? today.getDate() : daysInMonth;
+      let noSpendCount = 0;
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        const date = new Date(year, monthIndex, day);
+        const future = date > today;
+        const spent = spentDays.has(day);
+        const noSpend = !spent && !future;
+        if (noSpend && day <= countedThrough) noSpendCount += 1;
+
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = "no-spend-day";
+        cell.textContent = String(day);
+        cell.disabled = future;
+        if (noSpend) cell.classList.add("is-free");
+        if (spent) cell.classList.add("is-spent");
+        if (day === today.getDate() && isCurrentMonth) {
+          cell.classList.add("is-today");
+        }
+        const state = future
+          ? "これから"
+          : spent
+            ? "支出の記録あり"
+            : "支出の記録なし";
+        cell.setAttribute(
+          "aria-label",
+          `${month}-${String(day).padStart(2, "0")}、${state}`,
+        );
+        fragment.append(cell);
+      }
+      calendar.replaceChildren(fragment);
+
+      let streak = 0;
+      for (let day = countedThrough; day > 0 && !spentDays.has(day); day -= 1) {
+        streak += 1;
+      }
+      summary.textContent = isCurrentMonth
+        ? `今日まで ${noSpendCount}日 · 連続 ${streak}日`
+        : `ノーマネーデー ${noSpendCount}日 · 連続 ${streak}日`;
+    } catch (error) {
+      if (activeRequestID === requestID) summary.textContent = error.message;
+    }
+  };
+
+  const changeMonth = (offset) => {
+    const nextMonth = new Date(
+      selectedMonth.getFullYear(),
+      selectedMonth.getMonth() + offset,
+      1,
+    );
+    if (nextMonth > currentMonth) return;
+    selectedMonth.setTime(nextMonth.getTime());
+    renderMonth();
+  };
+
+  previousButton.addEventListener("click", () => changeMonth(-1));
+  nextButton.addEventListener("click", () => changeMonth(1));
+  calendar.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "touch" || !event.isPrimary) return;
+    swipeStart = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+    };
+  });
+  calendar.addEventListener("pointerup", (event) => {
+    if (!swipeStart || event.pointerId !== swipeStart.pointerId) return;
+    const deltaX = event.clientX - swipeStart.x;
+    const deltaY = event.clientY - swipeStart.y;
+    swipeStart = null;
+    if (Math.abs(deltaX) < 48 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) {
+      return;
+    }
+    changeMonth(deltaX > 0 ? -1 : 1);
+  });
+  calendar.addEventListener("pointercancel", () => {
+    swipeStart = null;
+  });
+  renderMonth();
 }
 
 function initAssetAdviceChat(adviceContent) {

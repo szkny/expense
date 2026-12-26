@@ -138,6 +138,8 @@ class TestRecurringExpenseDialog(unittest.TestCase):
         self.assertIn("(¥0/日)", response.text)
         self.assertIn("前月の支出金額 : ¥0 (¥0/日)", response.text)
         self.assertIn("この内容で登録しますか？", response.text)
+        self.assertIn('id="no-spend-calendar"', response.text)
+        self.assertIn('id="no-spend-previous"', response.text)
         self.assertIn("3,000円", response.text)
         self.assertIn("&lt;script&gt;", response.text)
         self.assertNotIn('<script>alert("x")</script>', response.text)
@@ -167,6 +169,40 @@ class TestRecurringExpenseDialog(unittest.TestCase):
             response.text.index('data-type="給与"'),
             response.text.index('data-type="食費"'),
         )
+
+
+class TestNoSpendDaysRoute(unittest.TestCase):
+    def test_excludes_income_fixed_and_configured_types_from_spend_days(
+        self,
+    ) -> None:
+        server_tools = Mock()
+        server_tools.all_income_types = ["給与"]
+        server_tools.fixed_types = ["家賃"]
+        server_tools.exclude_types = ["立替"]
+        server_tools.expense_handler.history_store.expense_types_between.return_value = [
+            ("2026-04-01", "食費"),
+            ("2026-04-01", "食費"),
+            ("2026-04-02", "給与"),
+            ("2026-04-03", "立替"),
+            ("2026-04-04", "家賃"),
+        ]
+
+        with patch("expense.api.server.ServerTools", return_value=server_tools):
+            response = TestClient(app).get("/api/no_spend_days?month=2026-04")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {"month": "2026-04", "expense_dates": ["2026-04-01"]},
+        )
+        server_tools.expense_handler.history_store.expense_types_between.assert_called_once_with(
+            "2026-04-01", "2026-05-01"
+        )
+
+    def test_rejects_invalid_month(self) -> None:
+        response = TestClient(app).get("/api/no_spend_days?month=2026-13")
+
+        self.assertEqual(response.status_code, 422)
 
 
 class TestHomeShell(unittest.TestCase):

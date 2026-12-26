@@ -150,6 +150,35 @@
     </div>
     {% endif %}
 
+    <div class="card no-spend-card" data-card-key="no-spend">
+      <h3 class="collapsible-trigger" data-key="no-spend">
+        <span class="no-spend-heading">
+          <span>
+            <span class="no-spend-title">ノーマネーデー</span>
+            <span class="no-spend-subtitle">固定費を除いて、支出がなかった日を見つけよう</span>
+          </span>
+          <span class="no-spend-sparkle" aria-hidden="true">✦</span>
+        </span>
+        <span class="collapsible-toggle"></span>
+      </h3>
+      <div id="no-spend-container" class="collapsible-content">
+        <div class="no-spend-toolbar">
+          <button id="no-spend-previous" class="no-spend-nav" type="button" aria-label="前の月">‹</button>
+          <strong id="no-spend-month" aria-live="polite"></strong>
+          <button id="no-spend-next" class="no-spend-nav" type="button" aria-label="次の月">›</button>
+        </div>
+        <div class="no-spend-weekdays" aria-hidden="true">
+          <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+        </div>
+        <div id="no-spend-calendar" class="no-spend-calendar" role="group" aria-label="ノーマネーデーカレンダー"></div>
+        <div class="no-spend-footer">
+          <p id="no-spend-summary" role="status" aria-live="polite">カレンダーを読み込んでいます...</p>
+          <div class="no-spend-legend"><span class="no-spend-legend-free"></span>記録なし<span class="no-spend-legend-spent"></span>支出あり</div>
+        </div>
+        <p class="no-spend-note">固定費を除き、家計簿に支出が記録されていない日です。今日の記録はあとから変わることがあります。</p>
+      </div>
+    </div>
+
     <div class="card" data-card-key="record">
       <h3 class="collapsible-trigger" data-key="record">
         <span> {{ icons.get("record_table", "🧾") }} 直近の支出履歴 ({{n_records}}件) </span>

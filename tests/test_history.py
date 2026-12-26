@@ -66,6 +66,21 @@ class TestSheetHistoryConversion(unittest.TestCase):
 
 
 class TestHistoryFiles(unittest.TestCase):
+    def test_expense_types_between_filters_dates_and_returns_unique_days(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            store = ExpenseHistoryStore(Path(directory) / "history.log")
+            store.add("食費", "昼食", 1000, "2026-04-01T10:00:00.000000")
+            store.add("食費", "夕食", 1500, "2026-04-01T18:00:00.000000")
+            store.add("給与", "", 300000, "2026-04-02T09:00:00.000000")
+            store.add("交通費", "電車", 500, "2026-05-01T09:00:00.000000")
+
+            self.assertEqual(
+                store.expense_types_between("2026-04-01", "2026-05-01"),
+                [("2026-04-01", "食費"), ("2026-04-02", "給与")],
+            )
+
     def test_edit_to_unconfigured_type_does_not_change_or_queue_record(
         self,
     ) -> None:
