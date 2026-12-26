@@ -179,6 +179,20 @@
       </div>
     </div>
 
+    <dialog id="no-spend-detail-dialog" class="no-spend-detail-dialog" aria-labelledby="no-spend-detail-date">
+      <div class="no-spend-detail-header">
+        <div>
+          <h2 id="no-spend-detail-date"></h2>
+          <p>支出明細（固定費を含む）</p>
+        </div>
+        <button id="no-spend-detail-close" class="no-spend-dialog-close" type="button" aria-label="閉じる">×</button>
+      </div>
+      <p id="no-spend-detail-status" role="status" aria-live="polite">読み込み中...</p>
+      <ul id="no-spend-detail-list" class="no-spend-detail-list"></ul>
+      <p id="no-spend-detail-total" class="no-spend-detail-total" hidden></p>
+      <button id="no-spend-detail-dismiss" class="btn" type="button">閉じる</button>
+    </dialog>
+
     <div class="card" data-card-key="record">
       <h3 class="collapsible-trigger" data-key="record">
         <span> {{ icons.get("record_table", "🧾") }} 直近の支出履歴 ({{n_records}}件) </span>

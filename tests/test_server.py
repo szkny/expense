@@ -140,6 +140,7 @@ class TestRecurringExpenseDialog(unittest.TestCase):
         self.assertIn("この内容で登録しますか？", response.text)
         self.assertIn('id="no-spend-calendar"', response.text)
         self.assertIn('id="no-spend-previous"', response.text)
+        self.assertIn('id="no-spend-detail-dialog"', response.text)
         self.assertIn("3,000円", response.text)
         self.assertIn("&lt;script&gt;", response.text)
         self.assertNotIn('<script>alert("x")</script>', response.text)
@@ -199,8 +200,56 @@ class TestNoSpendDaysRoute(unittest.TestCase):
             "2026-04-01", "2026-05-01"
         )
 
+    def test_returns_one_day_expenses_including_fixed_but_not_income(
+        self,
+    ) -> None:
+        server_tools = Mock()
+        server_tools.all_income_types = ["給与"]
+        server_tools.exclude_types = ["立替"]
+        server_tools.expense_handler.history_store.expenses_between.return_value = [
+            ("家賃", "", 80000),
+            ("食費", "昼食", 1200),
+            ("給与", "", 300000),
+            ("立替", "", 500),
+        ]
+
+        with patch("expense.api.server.ServerTools", return_value=server_tools):
+            response = TestClient(app).get(
+                "/api/no_spend_days/expenses?date=2026-04-01"
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {
+                "date": "2026-04-01",
+                "expenses": [
+                    {
+                        "expense_type": "家賃",
+                        "expense_memo": "",
+                        "expense_amount": 80000,
+                    },
+                    {
+                        "expense_type": "食費",
+                        "expense_memo": "昼食",
+                        "expense_amount": 1200,
+                    },
+                ],
+            },
+        )
+        server_tools.expense_handler.history_store.expenses_between.assert_called_once_with(
+            "2026-04-01", "2026-04-02"
+        )
+
     def test_rejects_invalid_month(self) -> None:
         response = TestClient(app).get("/api/no_spend_days?month=2026-13")
+
+        self.assertEqual(response.status_code, 422)
+
+    def test_rejects_invalid_expense_date(self) -> None:
+        response = TestClient(app).get(
+            "/api/no_spend_days/expenses?date=2026-02-30"
+        )
 
         self.assertEqual(response.status_code, 422)
 

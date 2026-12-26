@@ -81,6 +81,20 @@ class TestHistoryFiles(unittest.TestCase):
                 [("2026-04-01", "食費"), ("2026-04-02", "給与")],
             )
 
+    def test_expenses_between_returns_details_only_inside_date_range(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            store = ExpenseHistoryStore(Path(directory) / "history.log")
+            store.add("食費", "昼食", 1200, "2026-04-01T12:00:00.000000")
+            store.add("家賃", "", 80000, "2026-04-01T09:00:00.000000")
+            store.add("交通費", "電車", 500, "2026-04-02T09:00:00.000000")
+
+            self.assertEqual(
+                store.expenses_between("2026-04-01", "2026-04-02"),
+                [("家賃", "", 80000), ("食費", "昼食", 1200)],
+            )
+
     def test_edit_to_unconfigured_type_does_not_change_or_queue_record(
         self,
     ) -> None:

@@ -1355,6 +1355,105 @@ img.screenshot {
   font-size: 0.7rem;
 }
 
+.no-spend-detail-dialog {
+  width: min(28rem, calc(100vw - 3rem));
+  max-height: calc(100dvh - 3rem);
+  overflow-y: auto;
+  padding: 20px;
+  border: 1px solid #d1d5db;
+  border-radius: 20px;
+  background: #fff;
+  color: #333;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
+}
+
+.no-spend-detail-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.no-spend-detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.no-spend-detail-header h2 {
+  margin: 0;
+}
+
+.no-spend-detail-header p {
+  margin: 4px 0 0;
+  color: #667085;
+  font-size: 0.8rem;
+}
+
+.no-spend-dialog-close {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #97a1b1;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+#no-spend-detail-status {
+  margin: 16px 0 8px;
+  color: #667085;
+  font-size: 0.9rem;
+}
+
+.no-spend-detail-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.no-spend-detail-list li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.no-spend-detail-list li > div {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.no-spend-detail-list li span {
+  overflow-wrap: anywhere;
+  color: #667085;
+  font-size: 0.85rem;
+}
+
+.no-spend-detail-list li > strong {
+  flex: 0 0 auto;
+  color: #1d4ed8;
+  font-variant-numeric: tabular-nums;
+}
+
+.no-spend-detail-total {
+  margin: 12px 0;
+  color: #1d4ed8;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#no-spend-detail-dismiss {
+  margin-top: 8px;
+}
+
 .loading {
   display: flex;
   justify-content: center;
@@ -1887,6 +1986,31 @@ tr:nth-child(even) {
 
 .dark .no-spend-legend-free {
   background: #243b60;
+}
+
+.dark .no-spend-detail-dialog {
+  border-color: #475569;
+  background: #1f2937;
+  color: #e5e7eb;
+}
+
+.dark .no-spend-detail-header p,
+.dark #no-spend-detail-status,
+.dark .no-spend-detail-list li span {
+  color: #a8b5c7;
+}
+
+.dark .no-spend-dialog-close {
+  color: #97a1b1;
+}
+
+.dark .no-spend-detail-list li {
+  border-color: #374151;
+}
+
+.dark .no-spend-detail-list li > strong,
+.dark .no-spend-detail-total {
+  color: #93c5fd;
 }
 
 .dark input,

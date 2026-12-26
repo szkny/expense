@@ -55,7 +55,27 @@ function initNoSpendCalendar() {
   const summary = document.getElementById("no-spend-summary");
   const previousButton = document.getElementById("no-spend-previous");
   const nextButton = document.getElementById("no-spend-next");
-  if (!calendar || !monthLabel || !summary || !previousButton || !nextButton) {
+  const detailDialog = document.getElementById("no-spend-detail-dialog");
+  const detailDate = document.getElementById("no-spend-detail-date");
+  const detailStatus = document.getElementById("no-spend-detail-status");
+  const detailList = document.getElementById("no-spend-detail-list");
+  const detailTotal = document.getElementById("no-spend-detail-total");
+  const detailClose = document.getElementById("no-spend-detail-close");
+  const detailDismiss = document.getElementById("no-spend-detail-dismiss");
+  if (
+    !calendar ||
+    !monthLabel ||
+    !summary ||
+    !previousButton ||
+    !nextButton ||
+    !(detailDialog instanceof HTMLDialogElement) ||
+    !detailDate ||
+    !detailStatus ||
+    !detailList ||
+    !detailTotal ||
+    !detailClose ||
+    !detailDismiss
+  ) {
     return;
   }
 
@@ -64,6 +84,69 @@ function initNoSpendCalendar() {
   const selectedMonth = new Date(currentMonth);
   let requestID = 0;
   let swipeStart = null;
+  let detailRequestID = 0;
+
+  const showDayExpenses = async (date, selectedDate) => {
+    const activeRequestID = ++detailRequestID;
+    detailDate.textContent = selectedDate.toLocaleDateString("ja-JP", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      weekday: "short",
+    });
+    detailStatus.textContent = "読み込み中...";
+    detailList.replaceChildren();
+    detailTotal.hidden = true;
+    detailDialog.showModal();
+
+    try {
+      const response = await fetch(
+        `/api/no_spend_days/expenses?date=${encodeURIComponent(date)}`,
+        { cache: "no-store" },
+      );
+      if (!response.ok) throw new Error("支出履歴を読み込めませんでした。");
+      const { expenses } = await response.json();
+      if (activeRequestID !== detailRequestID) return;
+      if (!expenses.length) {
+        detailStatus.textContent = "この日に支出記録はありません。";
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+      let total = 0;
+      for (const expense of expenses) {
+        const item = document.createElement("li");
+        const description = document.createElement("div");
+        const type = document.createElement("strong");
+        const amount = document.createElement("strong");
+        type.textContent = expense.expense_type;
+        amount.textContent = `¥${Number(expense.expense_amount).toLocaleString("ja-JP")}`;
+        description.append(type);
+        if (expense.expense_memo) {
+          const memo = document.createElement("span");
+          memo.textContent = expense.expense_memo;
+          description.append(memo);
+        }
+        item.append(description, amount);
+        fragment.append(item);
+        total += Number(expense.expense_amount);
+      }
+      detailList.replaceChildren(fragment);
+      detailStatus.textContent = `${expenses.length}件の支出記録`;
+      detailTotal.textContent = `合計 ¥${total.toLocaleString("ja-JP")}`;
+      detailTotal.hidden = false;
+    } catch (error) {
+      if (activeRequestID === detailRequestID) {
+        detailStatus.textContent = error.message;
+      }
+    }
+  };
+
+  detailClose.addEventListener("click", () => detailDialog.close());
+  detailDismiss.addEventListener("click", () => detailDialog.close());
+  detailDialog.addEventListener("click", (event) => {
+    if (event.target === detailDialog) detailDialog.close();
+  });
 
   const renderMonth = async () => {
     const activeRequestID = ++requestID;
@@ -125,6 +208,12 @@ function initNoSpendCalendar() {
           "aria-label",
           `${month}-${String(day).padStart(2, "0")}、${state}`,
         );
+        if (!future) {
+          cell.addEventListener("click", () => {
+            const date = `${month}-${String(day).padStart(2, "0")}`;
+            showDayExpenses(date, new Date(year, monthIndex, day));
+          });
+        }
         fragment.append(cell);
       }
       calendar.replaceChildren(fragment);

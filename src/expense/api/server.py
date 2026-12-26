@@ -530,6 +530,44 @@ def get_no_spend_days(month: str) -> JSONResponse:
     )
 
 
+@app.get("/api/no_spend_days/expenses", response_class=JSONResponse)
+def get_no_spend_day_expenses(date: str) -> JSONResponse:
+    """Return configured expense details for a specific calendar day."""
+    try:
+        target_date = dt.date.fromisoformat(date)
+    except ValueError as error:
+        raise HTTPException(
+            status_code=422, detail="date must use YYYY-MM-DD format"
+        ) from error
+    if target_date.isoformat() != date:
+        raise HTTPException(
+            status_code=422, detail="date must use YYYY-MM-DD format"
+        )
+
+    next_date = target_date + dt.timedelta(days=1)
+    server_tools = ServerTools(app, gspread_handler)
+    excluded_types = set(
+        server_tools.all_income_types + server_tools.exclude_types
+    )
+    expenses = [
+        {
+            "expense_type": expense_type,
+            "expense_memo": expense_memo,
+            "expense_amount": expense_amount,
+        }
+        for expense_type, expense_memo, expense_amount in (
+            server_tools.expense_handler.history_store.expenses_between(
+                target_date.isoformat(), next_date.isoformat()
+            )
+        )
+        if expense_type not in excluded_types
+    ]
+    return JSONResponse(
+        content={"date": date, "expenses": expenses},
+        headers={"Cache-Control": "no-store"},
+    )
+
+
 @app.get("/api/spreadsheet_url", response_class=JSONResponse)
 def get_spreadsheet_url() -> JSONResponse:
     return JSONResponse(

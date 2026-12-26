@@ -275,6 +275,23 @@ class ExpenseHistoryStore:
         return [(str(row[0]), str(row[1])) for row in rows]
 
     @_log_method()
+    def expenses_between(
+        self, start_date: str, end_date: str
+    ) -> list[tuple[str, str, int]]:
+        """Return expense details within a half-open date range."""
+        with self._transaction(immediate=False) as connection:
+            rows = connection.execute(
+                """
+                SELECT expense_type, expense_memo, expense_amount
+                FROM expenses
+                WHERE expense_date >= ? AND expense_date < ?
+                ORDER BY expense_date, id
+                """,
+                (start_date, end_date),
+            ).fetchall()
+        return [(str(row[0]), str(row[1]), int(row[2])) for row in rows]
+
+    @_log_method()
     def records_with_sync_status(
         self,
     ) -> list[tuple[int, str, str, str, int, str]]:
