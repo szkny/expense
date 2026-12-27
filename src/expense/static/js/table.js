@@ -438,6 +438,53 @@ function initializeRecordTypeFilter() {
     });
 }
 
+function initializeRecordAmountSort() {
+  const button = document.getElementById("record-amount-sort");
+  const table = button?.closest("table");
+  const body = table?.querySelector("tbody");
+  const header = button?.closest("th");
+  if (!button || !body || !header) return;
+
+  const originalRows = Array.from(body.rows);
+  const originalIndex = new Map(originalRows.map((row, index) => [row, index]));
+  let sortState = "none";
+
+  button.addEventListener("click", () => {
+    sortState =
+      sortState === "none"
+        ? "descending"
+        : sortState === "descending"
+          ? "ascending"
+          : "none";
+    button.dataset.sortState = sortState;
+
+    if (sortState === "none") {
+      body.append(...originalRows);
+      header.setAttribute("aria-sort", "none");
+      button.setAttribute("aria-label", "金額で降順に並べ替え");
+      return;
+    }
+
+    const direction = sortState === "descending" ? -1 : 1;
+    const sortedRows = [...originalRows].sort((rowA, rowB) => {
+      const amountA = Number(rowA.cells[2].textContent.replace(/[^\d-]/g, ""));
+      const amountB = Number(rowB.cells[2].textContent.replace(/[^\d-]/g, ""));
+      return (
+        (amountA - amountB) * direction ||
+        originalIndex.get(rowA) - originalIndex.get(rowB)
+      );
+    });
+    body.append(...sortedRows);
+    header.setAttribute("aria-sort", sortState);
+    button.setAttribute(
+      "aria-label",
+      sortState === "descending"
+        ? "金額で降順に並べ替え済み。昇順に並べ替える"
+        : "金額で昇順に並べ替え済み。並べ替えを解除する",
+    );
+  });
+}
+
 function updateRecordTypeGroupCheckbox(groupCheckbox, typeCheckboxes) {
   const selectedCount = typeCheckboxes.filter(
     (checkbox) => checkbox.checked,
@@ -452,6 +499,7 @@ export function initializeTableFilter() {
   initializeMemoSuggestions();
   initializeRecordDateFilter();
   initializeRecordTypeFilter();
+  initializeRecordAmountSort();
 
   const searchInput = document.getElementById("search-input");
   if (searchInput) {

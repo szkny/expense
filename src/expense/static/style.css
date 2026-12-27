@@ -933,6 +933,18 @@ select:has(option[value=""]:checked) {
   font-size: 0.8em;
 }
 
+#record-amount-sort::after {
+  content: none;
+}
+
+#record-amount-sort[data-sort-state="descending"]::after {
+  content: "↓";
+}
+
+#record-amount-sort[data-sort-state="ascending"]::after {
+  content: "↑";
+}
+
 .table-header-filter[data-active="true"] {
   color: #1d4ed8;
 }
