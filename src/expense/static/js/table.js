@@ -154,6 +154,9 @@ function filterTable() {
     table.closest("table")?.querySelectorAll("thead th") || [],
   ).map((th) => th.textContent);
   const isAssetTable = headers.includes("銘柄");
+  const reduceMotion =
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  let animatedRows = 0;
 
   for (let i = 0; i < rows.length; i++) {
     const cells = rows[i].getElementsByTagName("td");
@@ -182,13 +185,40 @@ function filterTable() {
       (!input || score > 0) &&
       (isAssetTable || (matchesDate && matchesType))
     ) {
+      const wasHidden = rows[i].style.display === "none";
       rows[i].style.display = "";
+      if (
+        wasHidden &&
+        !reduceMotion &&
+        animatedRows < 12 &&
+        typeof rows[i].animate === "function"
+      ) {
+        const animation = rows[i].animate(
+          [
+            { opacity: 0, transform: "translateY(5px)" },
+            { opacity: 1, transform: "translateY(0)" },
+          ],
+          {
+            duration: 220,
+            delay: animatedRows * 24,
+            easing: "ease-out",
+            fill: "both",
+          },
+        );
+        animation.addEventListener("finish", () => animation.cancel(), {
+          once: true,
+        });
+        animatedRows += 1;
+      }
       if (!isAssetTable) {
         const amountText = cells[2].textContent.replace(/[^\d]/g, "");
         total += parseInt(amountText, 10) || 0;
         n_match += 1;
       }
     } else {
+      if (typeof rows[i].getAnimations === "function") {
+        rows[i].getAnimations().forEach((animation) => animation.cancel());
+      }
       rows[i].style.display = "none";
     }
   }

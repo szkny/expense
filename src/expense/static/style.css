@@ -610,6 +610,10 @@ dialog,
   line-height: 1.4;
   user-select: text;
   -webkit-user-select: text;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
 }
 
 .asset-advice-chat-form textarea:focus {
@@ -726,13 +730,27 @@ select {
   border-radius: 18px;
   font-size: 16px;
   box-sizing: border-box;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
 }
 
 input:focus,
 select:focus {
   border-color: #2563eb;
   outline: none;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+  box-shadow:
+    0 0 0 3px rgba(37, 99, 235, 0.18),
+    0 3px 10px rgba(37, 99, 235, 0.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  input,
+  select,
+  .asset-advice-chat-form textarea {
+    transition: none;
+  }
 }
 
 select:has(option[value=""]:checked) {
@@ -2065,7 +2083,9 @@ tr:nth-child(even) {
 .dark input:focus,
 .dark select:focus {
   border-color: #60a5fa;
-  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.3);
+  box-shadow:
+    0 0 0 3px rgba(96, 165, 250, 0.28),
+    0 3px 10px rgba(96, 165, 250, 0.14);
 }
 
 .dark .memo-suggestions {
