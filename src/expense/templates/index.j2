@@ -118,7 +118,10 @@
       <form id="ocr-complete-form" method="post" action="/ocr/complete"></form>
       <form id="ocr-form" method="post" action="/ocr">
         <h3 class="collapsible-trigger" data-key="ocr">
-          <span> {{ icons.get("ocr", "📷") }} QR決済の画像から支払情報を取得 </span>
+          <span>
+            {{ icons.get("ocr", "📷") }} QR決済の画像から支払情報を取得
+            <span class="no-spend-subtitle">画像から日付や金額を読み取ろう</span>
+          </span>
           <span class="collapsible-toggle"></span>
         </h3>
         <div id="ocr-container" class="collapsible-content">
@@ -195,7 +198,10 @@
 
     <div class="card" data-card-key="record">
       <h3 class="collapsible-trigger" data-key="record">
-        <span> {{ icons.get("record_table", "🧾") }} 直近の支出履歴 ({{n_records}}件) </span>
+        <span>
+          {{ icons.get("record_table", "🧾") }} 直近の支出履歴 ({{n_records}}件)
+          <span class="no-spend-subtitle">支出を検索して、記録を見直そう</span>
+        </span>
         <span class="collapsible-toggle"></span>
       </h3>
       <div id="confirmation-overlay" class="overlay" style="display: none;">
@@ -390,7 +396,10 @@
 
     <div class="card" data-card-key="report">
       <h3 class="collapsible-trigger" data-key="report">
-        <span> {{ icons.get("report", "📊") }} 支出レポート ({{today}}) </span>
+        <span>
+          {{ icons.get("report", "📊") }} 支出レポート ({{today}})
+          <span class="no-spend-subtitle">グラフで支出の傾向をつかもう</span>
+        </span>
         <span class="collapsible-toggle"></span>
       </h3>
       <div id="report-container" class="collapsible-content">
