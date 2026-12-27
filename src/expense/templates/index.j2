@@ -265,6 +265,11 @@
           <input type="text" id="search-input" placeholder="{{ icons.get('search', '🔍') }} 履歴を検索" />
           <button id="clear-search" type="button">✕</button>
         </div>
+        <div class="record-clear-all-container" hidden>
+          <button id="clear-record-filters" type="button">
+            条件をすべてクリア
+          </button>
+        </div>
         <dialog id="record-date-filter-dialog" aria-labelledby="record-date-filter-title">
           <h2 id="record-date-filter-title">日付で絞り込み</h2>
           <div class="date-range-filter">

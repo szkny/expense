@@ -769,6 +769,31 @@ select:has(option[value=""]:checked) {
   margin-bottom: 12px;
 }
 
+.record-clear-all-container {
+  display: flex;
+  justify-content: flex-end;
+  margin: -4px 0 12px;
+}
+
+.record-clear-all-container[hidden] {
+  display: none;
+}
+
+#clear-record-filters {
+  padding: 6px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: transparent;
+  color: #4b5563;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+#clear-record-filters:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
 .date-range-filter {
   display: flex;
   min-width: 0;
@@ -904,6 +929,11 @@ select:has(option[value=""]:checked) {
 
 .dark .record-type-option:hover {
   background: #374151;
+}
+
+.dark #clear-record-filters {
+  border-color: #4b5563;
+  color: #d1d5db;
 }
 
 #search-input {
@@ -1793,6 +1823,14 @@ tr:nth-child(even) {
   background: #fafafa;
 }
 
+#record-container tbody tr {
+  background: #fff;
+}
+
+#record-container tbody tr.record-row-striped {
+  background: #fafafa;
+}
+
 #total-amount {
   margin-top: 8px;
   font-weight: bold;
@@ -2129,6 +2167,14 @@ tr:nth-child(even) {
 }
 
 .dark tr:nth-child(even) {
+  background: #111827;
+}
+
+.dark #record-container tbody tr {
+  background: #1f2937;
+}
+
+.dark #record-container tbody tr.record-row-striped {
   background: #111827;
 }
 

@@ -112,6 +112,18 @@ function hideMemoSuggestions(suggestionList) {
   suggestionList.hidden = true;
 }
 
+function updateRecordTableStriping(tableBody) {
+  let visibleRowIndex = 0;
+  for (const row of tableBody.rows) {
+    const isVisible = row.style.display !== "none";
+    row.classList.toggle(
+      "record-row-striped",
+      isVisible && visibleRowIndex % 2 === 1,
+    );
+    if (isVisible) visibleRowIndex += 1;
+  }
+}
+
 function initializeMemoSuggestions() {
   const memoInput = document.getElementById("expense-memo");
   const suggestionList = document.getElementById("memo-suggestions");
@@ -128,6 +140,32 @@ function initializeMemoSuggestions() {
   document
     .getElementById("expense-amount")
     ?.addEventListener("input", updateMemoSuggestions);
+}
+
+function updateClearAllButton() {
+  const button = document.getElementById("clear-record-filters");
+  const container = button?.closest(".record-clear-all-container");
+  if (!button || !container) return;
+
+  const hasSearch = Boolean(
+    document.getElementById("search-input")?.value.trim(),
+  );
+  const hasDateFilter = Boolean(
+    document.getElementById("date-from")?.value ||
+    document.getElementById("date-to")?.value,
+  );
+  const hasTypeFilter = Boolean(
+    document.querySelector(
+      "#record-type-options .record-type-option input[type='checkbox']:checked",
+    ),
+  );
+  const amountSortButton = document.getElementById("record-amount-sort");
+  const hasAmountSort = Boolean(
+    amountSortButton && amountSortButton.dataset.sortState !== "none",
+  );
+
+  container.hidden =
+    !hasSearch && !hasDateFilter && !hasTypeFilter && !hasAmountSort;
 }
 
 function filterTable() {
@@ -223,6 +261,8 @@ function filterTable() {
     }
   }
 
+  if (!isAssetTable) updateRecordTableStriping(table);
+
   if (!isAssetTable) {
     const totalAmount = document.getElementById("total-amount");
     if (totalAmount) {
@@ -256,6 +296,7 @@ function filterTable() {
     );
     typeFilterButton.dataset.active = String(selectedTypes.size > 0);
   }
+  updateClearAllButton();
 }
 
 function closeDialogOnOutsideClick(dialog) {
@@ -443,25 +484,22 @@ function initializeRecordAmountSort() {
   const table = button?.closest("table");
   const body = table?.querySelector("tbody");
   const header = button?.closest("th");
-  if (!button || !body || !header) return;
+  if (!button || !body || !header) return () => {};
 
   const originalRows = Array.from(body.rows);
   const originalIndex = new Map(originalRows.map((row, index) => [row, index]));
   let sortState = "none";
 
-  button.addEventListener("click", () => {
-    sortState =
-      sortState === "none"
-        ? "descending"
-        : sortState === "descending"
-          ? "ascending"
-          : "none";
+  const setSortState = (nextSortState) => {
+    sortState = nextSortState;
     button.dataset.sortState = sortState;
 
     if (sortState === "none") {
       body.append(...originalRows);
+      updateRecordTableStriping(body);
       header.setAttribute("aria-sort", "none");
       button.setAttribute("aria-label", "金額で降順に並べ替え");
+      updateClearAllButton();
       return;
     }
 
@@ -475,6 +513,7 @@ function initializeRecordAmountSort() {
       );
     });
     body.append(...sortedRows);
+    updateRecordTableStriping(body);
     header.setAttribute("aria-sort", sortState);
     button.setAttribute(
       "aria-label",
@@ -482,7 +521,22 @@ function initializeRecordAmountSort() {
         ? "金額で降順に並べ替え済み。昇順に並べ替える"
         : "金額で昇順に並べ替え済み。並べ替えを解除する",
     );
+    updateClearAllButton();
+  };
+
+  button.addEventListener("click", () => {
+    setSortState(
+      sortState === "none"
+        ? "descending"
+        : sortState === "descending"
+          ? "ascending"
+          : "none",
+    );
   });
+
+  return () => {
+    if (sortState !== "none") setSortState("none");
+  };
 }
 
 function updateRecordTypeGroupCheckbox(groupCheckbox, typeCheckboxes) {
@@ -499,7 +553,7 @@ export function initializeTableFilter() {
   initializeMemoSuggestions();
   initializeRecordDateFilter();
   initializeRecordTypeFilter();
-  initializeRecordAmountSort();
+  const clearAmountSort = initializeRecordAmountSort();
 
   const searchInput = document.getElementById("search-input");
   if (searchInput) {
@@ -529,6 +583,32 @@ export function initializeTableFilter() {
       const dateTo = document.getElementById("date-to");
       if (dateFrom) dateFrom.value = "";
       if (dateTo) dateTo.value = "";
+      filterTable();
+    });
+
+  document
+    .getElementById("clear-record-filters")
+    ?.addEventListener("click", () => {
+      const searchInput = document.getElementById("search-input");
+      const dateFrom = document.getElementById("date-from");
+      const dateTo = document.getElementById("date-to");
+      if (searchInput) searchInput.value = "";
+      if (dateFrom) dateFrom.value = "";
+      if (dateTo) dateTo.value = "";
+      document
+        .querySelectorAll(
+          "#record-type-options .record-type-option input[type='checkbox']",
+        )
+        .forEach((checkbox) => {
+          checkbox.checked = false;
+        });
+      document
+        .querySelectorAll("#record-type-options .record-type-group-checkbox")
+        .forEach((checkbox) => {
+          checkbox.checked = false;
+          checkbox.indeterminate = false;
+        });
+      clearAmountSort();
       filterTable();
     });
 }
