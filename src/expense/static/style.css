@@ -769,10 +769,30 @@ select:has(option[value=""]:checked) {
   margin-bottom: 12px;
 }
 
+.record-bottom-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 8px 20px 0;
+}
+
+.record-bottom-row .sync-status-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.record-bottom-row #total-amount {
+  flex: 0 0 auto;
+  margin: 0 0 0 auto;
+  white-space: nowrap;
+}
+
 .record-clear-all-container {
   display: flex;
   justify-content: flex-end;
-  margin: -4px 0 12px;
+  margin: 8px 0 12px;
 }
 
 .record-clear-all-container[hidden] {
@@ -786,6 +806,7 @@ select:has(option[value=""]:checked) {
   background: transparent;
   color: #4b5563;
   font-size: 0.85rem;
+  white-space: nowrap;
   cursor: pointer;
 }
 
