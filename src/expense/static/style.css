@@ -1503,6 +1503,7 @@ img.screenshot {
   width: min(28rem, calc(100vw - 3rem));
   max-height: calc(100dvh - 3rem);
   overflow-y: auto;
+  touch-action: pan-y;
   padding: 20px;
   border: 1px solid #d1d5db;
   border-radius: 20px;

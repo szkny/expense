@@ -84,10 +84,13 @@ function initNoSpendCalendar() {
   const selectedMonth = new Date(currentMonth);
   let requestID = 0;
   let swipeStart = null;
+  let detailSwipeStart = null;
   let detailRequestID = 0;
+  let selectedDetailDate = null;
 
   const showDayExpenses = async (date, selectedDate) => {
     const activeRequestID = ++detailRequestID;
+    selectedDetailDate = selectedDate;
     detailDate.textContent = selectedDate.toLocaleDateString("ja-JP", {
       year: "numeric",
       month: "long",
@@ -146,6 +149,41 @@ function initNoSpendCalendar() {
   detailDismiss.addEventListener("click", () => detailDialog.close());
   detailDialog.addEventListener("click", (event) => {
     if (event.target === detailDialog) detailDialog.close();
+  });
+  detailDialog.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "touch" || !event.isPrimary) return;
+    detailSwipeStart = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+    };
+  });
+  detailDialog.addEventListener("pointerup", (event) => {
+    if (
+      !detailSwipeStart ||
+      event.pointerId !== detailSwipeStart.pointerId ||
+      !selectedDetailDate
+    ) {
+      return;
+    }
+    const deltaX = event.clientX - detailSwipeStart.x;
+    const deltaY = event.clientY - detailSwipeStart.y;
+    detailSwipeStart = null;
+    if (Math.abs(deltaX) < 48 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) {
+      return;
+    }
+
+    const nextDate = new Date(selectedDetailDate);
+    nextDate.setDate(nextDate.getDate() + (deltaX < 0 ? 1 : -1));
+    if (nextDate > today) return;
+
+    const date = `${nextDate.getFullYear()}-${String(
+      nextDate.getMonth() + 1,
+    ).padStart(2, "0")}-${String(nextDate.getDate()).padStart(2, "0")}`;
+    showDayExpenses(date, nextDate);
+  });
+  detailDialog.addEventListener("pointercancel", () => {
+    detailSwipeStart = null;
   });
 
   const renderMonth = async () => {
