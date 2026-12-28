@@ -108,7 +108,7 @@ function initNoSpendCalendar() {
       const { expenses } = await response.json();
       if (activeRequestID !== detailRequestID) return;
       if (!expenses.length) {
-        detailStatus.textContent = "この日に支出記録はありません。";
+        detailStatus.textContent = "この日はノーマネーデーです。";
         return;
       }
 
@@ -165,10 +165,16 @@ function initNoSpendCalendar() {
         { cache: "no-store" },
       );
       if (!response.ok) throw new Error("カレンダーを読み込めませんでした。");
-      const { expense_dates: expenseDates } = await response.json();
+      const {
+        expense_dates: variableExpenseDates,
+        fixed_expense_dates: fixedExpenseDates,
+      } = await response.json();
       if (activeRequestID !== requestID) return;
-      const spentDays = new Set(
-        expenseDates.map((date) => Number(date.slice(-2))),
+      const variableDays = new Set(
+        variableExpenseDates.map((date) => Number(date.slice(-2))),
+      );
+      const fixedDays = new Set(
+        fixedExpenseDates.map((date) => Number(date.slice(-2))),
       );
       const firstWeekday = new Date(year, monthIndex, 1).getDay();
       const fragment = document.createDocumentFragment();
@@ -185,8 +191,9 @@ function initNoSpendCalendar() {
       for (let day = 1; day <= daysInMonth; day += 1) {
         const date = new Date(year, monthIndex, day);
         const future = date > today;
-        const spent = spentDays.has(day);
-        const noSpend = !spent && !future;
+        const hasVariableExpense = variableDays.has(day);
+        const hasFixedExpense = fixedDays.has(day);
+        const noSpend = !hasVariableExpense && !hasFixedExpense && !future;
         if (noSpend && day <= countedThrough) noSpendCount += 1;
 
         const cell = document.createElement("button");
@@ -196,15 +203,21 @@ function initNoSpendCalendar() {
         cell.textContent = String(day);
         cell.disabled = future;
         if (noSpend) cell.classList.add("is-free");
-        if (spent) cell.classList.add("is-spent");
+        if (hasVariableExpense) cell.classList.add("is-variable");
+        if (hasFixedExpense) cell.classList.add("is-fixed");
         if (day === today.getDate() && isCurrentMonth) {
           cell.classList.add("is-today");
         }
         const state = future
           ? "これから"
-          : spent
-            ? "支出の記録あり"
-            : "支出の記録なし";
+          : noSpend
+            ? "ノーマネーデー"
+            : [
+                hasVariableExpense && "変動費あり",
+                hasFixedExpense && "固定費あり",
+              ]
+                .filter(Boolean)
+                .join("・");
         cell.setAttribute(
           "aria-label",
           `${month}-${String(day).padStart(2, "0")}、${state}`,
@@ -220,12 +233,14 @@ function initNoSpendCalendar() {
       calendar.replaceChildren(fragment);
 
       let streak = 0;
-      for (let day = countedThrough; day > 0 && !spentDays.has(day); day -= 1) {
+      for (
+        let day = countedThrough;
+        day > 0 && !variableDays.has(day) && !fixedDays.has(day);
+        day -= 1
+      ) {
         streak += 1;
       }
-      summary.textContent = isCurrentMonth
-        ? `今日まで ${noSpendCount}日 · 連続 ${streak}日`
-        : `ノーマネーデー ${noSpendCount}日 · 連続 ${streak}日`;
+      summary.textContent = `ノーマネーデー ${noSpendCount}日 · 連続 ${streak}日`;
     } catch (error) {
       if (activeRequestID === requestID) summary.textContent = error.message;
     }

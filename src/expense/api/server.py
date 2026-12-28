@@ -490,7 +490,7 @@ def home_content(request: Request) -> HTMLResponse:
 
 @app.get("/api/no_spend_days", response_class=JSONResponse)
 def get_no_spend_days(month: str) -> JSONResponse:
-    """Return dates with no configured expense records for a calendar month."""
+    """Return fixed and variable expense dates for a calendar month."""
     try:
         month_start = dt.date.fromisoformat(f"{month}-01")
     except ValueError as error:
@@ -508,24 +508,32 @@ def get_no_spend_days(month: str) -> JSONResponse:
         else dt.date(month_start.year, month_start.month + 1, 1)
     )
     server_tools = ServerTools(app, gspread_handler)
-    excluded_types = set(
-        server_tools.all_income_types
-        + server_tools.fixed_types
-        + server_tools.exclude_types
+    records = server_tools.expense_handler.history_store.expense_types_between(
+        month_start.isoformat(), next_month.isoformat()
     )
+    excluded_types = set(server_tools.exclude_types)
     expense_dates = sorted(
         {
             expense_date
-            for expense_date, expense_type in (
-                server_tools.expense_handler.history_store.expense_types_between(
-                    month_start.isoformat(), next_month.isoformat()
-                )
-            )
-            if expense_type not in excluded_types
+            for expense_date, expense_type in records
+            if expense_type in server_tools.variable_types
+            and expense_type not in excluded_types
+        }
+    )
+    fixed_expense_dates = sorted(
+        {
+            expense_date
+            for expense_date, expense_type in records
+            if expense_type in server_tools.fixed_types
+            and expense_type not in excluded_types
         }
     )
     return JSONResponse(
-        content={"month": month, "expense_dates": expense_dates},
+        content={
+            "month": month,
+            "expense_dates": expense_dates,
+            "fixed_expense_dates": fixed_expense_dates,
+        },
         headers={"Cache-Control": "no-store"},
     )
 

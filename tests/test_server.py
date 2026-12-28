@@ -174,16 +174,16 @@ class TestRecurringExpenseDialog(unittest.TestCase):
 
 
 class TestNoSpendDaysRoute(unittest.TestCase):
-    def test_excludes_income_fixed_and_configured_types_from_spend_days(
-        self,
-    ) -> None:
+    def test_returns_fixed_and_variable_expense_days(self) -> None:
         server_tools = Mock()
         server_tools.all_income_types = ["給与"]
         server_tools.fixed_types = ["家賃"]
+        server_tools.variable_types = ["食費", "立替"]
         server_tools.exclude_types = ["立替"]
         server_tools.expense_handler.history_store.expense_types_between.return_value = [
             ("2026-04-01", "食費"),
             ("2026-04-01", "食費"),
+            ("2026-04-01", "家賃"),
             ("2026-04-02", "給与"),
             ("2026-04-03", "立替"),
             ("2026-04-04", "家賃"),
@@ -195,7 +195,11 @@ class TestNoSpendDaysRoute(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             response.json(),
-            {"month": "2026-04", "expense_dates": ["2026-04-01"]},
+            {
+                "month": "2026-04",
+                "expense_dates": ["2026-04-01"],
+                "fixed_expense_dates": ["2026-04-01", "2026-04-04"],
+            },
         )
         server_tools.expense_handler.history_store.expense_types_between.assert_called_once_with(
             "2026-04-01", "2026-05-01"

@@ -175,9 +175,13 @@
         <div id="no-spend-calendar" class="no-spend-calendar" role="group" aria-label="支出カレンダー"></div>
         <div class="no-spend-footer">
           <p id="no-spend-summary" role="status" aria-live="polite">カレンダーを読み込んでいます...</p>
-          <div class="no-spend-legend"><span class="no-spend-legend-free"></span>記録なし<span class="no-spend-legend-spent"></span>支出あり</div>
+          <div class="no-spend-legend">
+            <span class="no-spend-legend-entry"><span class="no-spend-legend-free"></span>支出記録なし</span>
+            <span class="no-spend-legend-entry"><span class="no-spend-legend-variable"></span>変動費あり</span>
+            <span class="no-spend-legend-entry"><span class="no-spend-legend-fixed"></span>固定費あり</span>
+          </div>
         </div>
-          <p class="no-spend-note">固定費を除いた支出日を表示します。<br>日付をタップすると、その日の支出明細を確認できます。</p>
+          <p class="no-spend-note">固定費・変動費の有無を色分けして表示します。<br>日付をタップすると、その日の支出明細を確認できます。</p>
       </div>
     </div>
 
@@ -185,7 +189,7 @@
       <div class="no-spend-detail-header">
         <div>
           <h2 id="no-spend-detail-date"></h2>
-          <p>支出明細（固定費を含む）</p>
+          <p>支出明細</p>
         </div>
         <button id="no-spend-detail-close" class="no-spend-dialog-close" type="button" aria-label="閉じる">×</button>
       </div>
