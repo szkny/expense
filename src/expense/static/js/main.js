@@ -88,19 +88,62 @@ function initNoSpendCalendar() {
   let detailRequestID = 0;
   let selectedDetailDate = null;
 
+  const getDetailContentHeight = () => {
+    const style = window.getComputedStyle(detailDialog);
+    return (
+      detailDialog.getBoundingClientRect().height -
+      parseFloat(style.paddingTop) -
+      parseFloat(style.paddingBottom) -
+      parseFloat(style.borderTopWidth) -
+      parseFloat(style.borderBottomWidth)
+    );
+  };
+
+  const resizeDetailDialog = (update) => {
+    const wasOpen = detailDialog.open;
+    const startHeight = wasOpen ? getDetailContentHeight() : 0;
+    if (wasOpen) {
+      detailDialog.getAnimations().forEach((animation) => animation.cancel());
+    }
+    update();
+    if (
+      !wasOpen ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    const endHeight = getDetailContentHeight();
+    if (Math.abs(endHeight - startHeight) < 1) return;
+    detailDialog.animate(
+      [{ height: `${startHeight}px` }, { height: `${endHeight}px` }],
+      {
+        duration: 240,
+        easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+      },
+    );
+  };
+
   const showDayExpenses = async (date, selectedDate) => {
     const activeRequestID = ++detailRequestID;
     selectedDetailDate = selectedDate;
-    detailDate.textContent = selectedDate.toLocaleDateString("ja-JP", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      weekday: "short",
+    const loadingHeight = detailDialog.open
+      ? `${getDetailContentHeight()}px`
+      : "";
+    resizeDetailDialog(() => {
+      detailDialog.style.minHeight = loadingHeight;
+      detailDialog.classList.add("is-empty-state");
+      detailDate.textContent = selectedDate.toLocaleDateString("ja-JP", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        weekday: "short",
+      });
+      detailStatus.textContent = "読み込み中...";
+      detailList.replaceChildren();
+      detailTotal.hidden = true;
     });
-    detailStatus.textContent = "読み込み中...";
-    detailList.replaceChildren();
-    detailTotal.hidden = true;
-    detailDialog.showModal();
+    if (!detailDialog.open) detailDialog.showModal();
 
     try {
       const response = await fetch(
@@ -111,7 +154,10 @@ function initNoSpendCalendar() {
       const { expenses } = await response.json();
       if (activeRequestID !== detailRequestID) return;
       if (!expenses.length) {
-        detailStatus.textContent = "この日はノーマネーデーです。";
+        resizeDetailDialog(() => {
+          detailDialog.style.minHeight = "";
+          detailStatus.textContent = "この日はノーマネーデーです。";
+        });
         return;
       }
 
@@ -134,13 +180,20 @@ function initNoSpendCalendar() {
         fragment.append(item);
         total += Number(expense.expense_amount);
       }
-      detailList.replaceChildren(fragment);
-      detailStatus.textContent = `${expenses.length}件の支出記録`;
-      detailTotal.textContent = `合計 ¥${total.toLocaleString("ja-JP")}`;
-      detailTotal.hidden = false;
+      resizeDetailDialog(() => {
+        detailDialog.style.minHeight = "";
+        detailDialog.classList.remove("is-empty-state");
+        detailList.replaceChildren(fragment);
+        detailStatus.textContent = `${expenses.length}件の支出記録`;
+        detailTotal.textContent = `合計 ¥${total.toLocaleString("ja-JP")}`;
+        detailTotal.hidden = false;
+      });
     } catch (error) {
       if (activeRequestID === detailRequestID) {
-        detailStatus.textContent = error.message;
+        resizeDetailDialog(() => {
+          detailDialog.style.minHeight = "";
+          detailStatus.textContent = error.message;
+        });
       }
     }
   };

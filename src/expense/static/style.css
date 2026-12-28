@@ -1518,6 +1518,7 @@ img.screenshot {
 
 .no-spend-detail-dialog {
   width: min(28rem, calc(100vw - 3rem));
+  min-height: min(14rem, calc(100dvh - 8rem));
   max-height: calc(100dvh - 3rem);
   overflow-y: auto;
   touch-action: pan-y;
@@ -1527,6 +1528,11 @@ img.screenshot {
   background: #fff;
   color: #333;
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
+}
+
+.no-spend-detail-dialog[open] {
+  display: flex;
+  flex-direction: column;
 }
 
 .no-spend-detail-dialog::backdrop {
@@ -1566,6 +1572,14 @@ img.screenshot {
   margin: 16px 0 8px;
   color: #667085;
   font-size: 0.9rem;
+}
+
+.no-spend-detail-dialog.is-empty-state #no-spend-detail-status {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
 }
 
 .no-spend-detail-list {
@@ -1613,7 +1627,7 @@ img.screenshot {
 }
 
 #no-spend-detail-dismiss {
-  margin-top: 8px;
+  margin-top: auto;
 }
 
 .loading {
