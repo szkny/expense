@@ -558,7 +558,7 @@ export function initCardReordering() {
 
 export function initRecordEditor() {
   const overlay = document.getElementById("confirmation-overlay");
-  if (!overlay) return;
+  if (!(overlay instanceof HTMLDialogElement)) return;
 
   const dialog = document.getElementById("confirmation-dialog");
   const closeBtn = document.getElementById("confirmation-close-btn");
@@ -589,6 +589,11 @@ export function initRecordEditor() {
   }
 
   let selectedRow;
+
+  function closeOverlay() {
+    overlay.close();
+    selectedRow = null;
+  }
 
   function updateSyncControls(row) {
     if (
@@ -651,7 +656,7 @@ export function initRecordEditor() {
     selectedRow = row;
     if (syncError) syncError.hidden = true;
     updateSyncControls(row);
-    overlay.style.display = "flex";
+    overlay.showModal();
   }
 
   async function runRecordSyncAction(action, button) {
@@ -703,7 +708,7 @@ export function initRecordEditor() {
   });
 
   let pressTimer;
-  const longPressTime = 500;
+  const longPressTime = 400;
   document.querySelectorAll("tbody tr").forEach((row) => {
     row.addEventListener("contextmenu", (e) => e.preventDefault());
     row.addEventListener("mousedown", () => {
@@ -723,17 +728,14 @@ export function initRecordEditor() {
   });
 
   if (closeBtn) {
-    closeBtn.addEventListener("click", () => {
-      overlay.style.display = "none";
-      selectedRow = null;
-    });
+    closeBtn.addEventListener("click", closeOverlay);
   }
 
-  overlay.addEventListener("click", function (e) {
-    if (dialog && !dialog.contains(e.target)) {
-      overlay.style.display = "none";
-      selectedRow = null;
-    }
+  overlay.addEventListener("click", (event) => {
+    if (!dialog || !dialog.contains(event.target)) closeOverlay();
+  });
+  overlay.addEventListener("close", () => {
+    selectedRow = null;
   });
 }
 

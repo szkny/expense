@@ -207,9 +207,9 @@
         </span>
         <span class="collapsible-toggle"></span>
       </h3>
-      <div id="confirmation-overlay" class="overlay" style="display: none;">
+      <dialog id="confirmation-overlay" class="overlay" aria-labelledby="record-editor-title">
         <div id="confirmation-dialog" class="confirm">
-          <h3> {{ icons.get("confirm_dialog", "🛠️") }} レコードを編集 </h3>
+          <h3 id="record-editor-title"> {{ icons.get("confirm_dialog", "🛠️") }} レコードを編集 </h3>
           <button id="confirmation-close-btn" type="button" class="btn-close"> ✕ </button>
           <section id="record-sync-section" class="record-sync-section"
             aria-labelledby="record-sync-heading">
@@ -264,7 +264,7 @@
             </form>
           </div>
         </div>
-      </div>
+      </dialog>
       <div class="link-container">
         <a id="spreadsheet-link" href="{{ gspread_url }}" class="link-text" hidden>
           {{ icons.get("link", "🔗") }} スプレッドシートを開く </a>
