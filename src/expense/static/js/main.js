@@ -62,6 +62,9 @@ function initNoSpendCalendar() {
   const detailTotal = document.getElementById("no-spend-detail-total");
   const detailClose = document.getElementById("no-spend-detail-close");
   const detailDismiss = document.getElementById("no-spend-detail-dismiss");
+  const configuredTypeOrder = document.getElementById(
+    "configured-record-type-order",
+  );
   if (
     !calendar ||
     !monthLabel ||
@@ -87,6 +90,17 @@ function initNoSpendCalendar() {
   let detailSwipeStart = null;
   let detailRequestID = 0;
   let selectedDetailDate = null;
+  const getConfiguredTypes = (groupName) =>
+    new Set(
+      Array.from(
+        configuredTypeOrder?.querySelectorAll(
+          `[data-type-group="${groupName}"] [data-type]`,
+        ) ?? [],
+        (type) => type.dataset.type,
+      ),
+    );
+  const fixedTypes = getConfiguredTypes("固定費");
+  const variableTypes = getConfiguredTypes("変動費");
 
   const getDetailContentHeight = () => {
     const style = window.getComputedStyle(detailDialog);
@@ -176,8 +190,22 @@ function initNoSpendCalendar() {
       }
 
       const fragment = document.createDocumentFragment();
-      for (const [expenseType, group] of expensesByType) {
+      const expenseTypePriority = (expenseType) =>
+        fixedTypes.has(expenseType)
+          ? 0
+          : variableTypes.has(expenseType)
+            ? 1
+            : 2;
+      const orderedExpenses = Array.from(expensesByType).sort(
+        ([leftType], [rightType]) =>
+          expenseTypePriority(leftType) - expenseTypePriority(rightType),
+      );
+      for (const [expenseType, group] of orderedExpenses) {
         const item = document.createElement("li");
+        if (fixedTypes.has(expenseType)) item.classList.add("is-fixed");
+        else if (variableTypes.has(expenseType)) {
+          item.classList.add("is-variable");
+        }
         const header = document.createElement("div");
         const type = document.createElement("strong");
         const subtotal = document.createElement("strong");

@@ -1592,8 +1592,17 @@ img.screenshot {
 
 .no-spend-detail-list li {
   display: block;
-  padding: 10px 0;
+  padding: 10px 0 10px 10px;
+  border-left: 4px solid transparent;
   border-bottom: 1px solid #e5e7eb;
+}
+
+.no-spend-detail-list li.is-variable {
+  border-left-color: #ca8a04;
+}
+
+.no-spend-detail-list li.is-fixed {
+  border-left-color: #16a34a;
 }
 
 .no-spend-detail-group-header {
@@ -2220,6 +2229,14 @@ tr:nth-child(even) {
 
 .dark .no-spend-detail-list li {
   border-color: #374151;
+}
+
+.dark .no-spend-detail-list li.is-variable {
+  border-left-color: #facc15;
+}
+
+.dark .no-spend-detail-list li.is-fixed {
+  border-left-color: #4ade80;
 }
 
 .dark .no-spend-detail-group-header > strong:last-child,
