@@ -161,24 +161,47 @@ function initNoSpendCalendar() {
         return;
       }
 
-      const fragment = document.createDocumentFragment();
+      const expensesByType = new Map();
       let total = 0;
       for (const expense of expenses) {
-        const item = document.createElement("li");
-        const description = document.createElement("div");
-        const type = document.createElement("strong");
-        const amount = document.createElement("strong");
-        type.textContent = expense.expense_type;
-        amount.textContent = `¥${Number(expense.expense_amount).toLocaleString("ja-JP")}`;
-        description.append(type);
-        if (expense.expense_memo) {
-          const memo = document.createElement("span");
-          memo.textContent = expense.expense_memo;
-          description.append(memo);
+        const amount = Number(expense.expense_amount);
+        let group = expensesByType.get(expense.expense_type);
+        if (!group) {
+          group = { expenses: [], subtotal: 0 };
+          expensesByType.set(expense.expense_type, group);
         }
-        item.append(description, amount);
+        group.expenses.push({ expense, amount });
+        group.subtotal += amount;
+        total += amount;
+      }
+
+      const fragment = document.createDocumentFragment();
+      for (const [expenseType, group] of expensesByType) {
+        const item = document.createElement("li");
+        const header = document.createElement("div");
+        const type = document.createElement("strong");
+        const subtotal = document.createElement("strong");
+        const details = document.createElement("div");
+        header.className = "no-spend-detail-group-header";
+        details.className = "no-spend-detail-expenses";
+        type.textContent = expenseType;
+        subtotal.textContent = `¥${group.subtotal.toLocaleString("ja-JP")}`;
+        header.append(type, subtotal);
+
+        for (const { expense, amount } of group.expenses) {
+          const detail = document.createElement("div");
+          const memo = document.createElement("span");
+          const detailAmount = document.createElement("span");
+          detail.className = "no-spend-detail-expense";
+          memo.textContent = expense.expense_memo || "";
+          detail.append(memo);
+          detailAmount.textContent = `¥${amount.toLocaleString("ja-JP")}`;
+          detail.append(detailAmount);
+          details.append(detail);
+        }
+
+        item.append(header, details);
         fragment.append(item);
-        total += Number(expense.expense_amount);
       }
       resizeDetailDialog(() => {
         detailDialog.style.minHeight = "";
