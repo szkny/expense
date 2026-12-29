@@ -60,6 +60,7 @@ class GraphGeneratorNoSpendScatterTest(unittest.TestCase):
                     older_month.start_time + pd.Timedelta(days=1),
                     older_month.start_time + pd.Timedelta(days=1),
                     older_month.start_time + pd.Timedelta(days=5),
+                    older_month.start_time + pd.Timedelta(days=8),
                     previous_month.start_time + pd.Timedelta(days=2),
                     previous_month.start_time + pd.Timedelta(days=10),
                     pd.Timestamp.today(),
@@ -69,6 +70,7 @@ class GraphGeneratorNoSpendScatterTest(unittest.TestCase):
                     "家賃",
                     "食費",
                     "食費",
+                    "食費",
                     "収入",
                     "食費",
                 ],
@@ -76,6 +78,7 @@ class GraphGeneratorNoSpendScatterTest(unittest.TestCase):
                     10_000,
                     90_000,
                     20_000,
+                    5_000,
                     30_000,
                     500_000,
                     7_000,
@@ -97,12 +100,13 @@ class GraphGeneratorNoSpendScatterTest(unittest.TestCase):
                 df, include_plotlyjs=False
             )
 
-        trace = figures[0].data[0]
+        fit_trace = figures[0].data[0]
+        trace = figures[0].data[-1]
         self.assertEqual(
             list(trace.x),
-            [older_month.days_in_month - 2, previous_month.days_in_month - 1],
+            [older_month.days_in_month - 3, previous_month.days_in_month - 1],
         )
-        self.assertEqual(list(trace.y), [120_000, 30_000])
+        self.assertEqual(list(figures[0].data[-1].y), [125_000, 30_000])
         self.assertEqual(
             list(trace.customdata),
             [
@@ -113,9 +117,10 @@ class GraphGeneratorNoSpendScatterTest(unittest.TestCase):
         self.assertEqual(
             figures[0].layout.xaxis.title.text, "ノーマネーデー（日数）"
         )
-        self.assertEqual(
-            figures[0].layout.title.text, "ノーマネーデー × 月間支出額"
-        )
+        self.assertIsNone(figures[0].layout.title.text)
+        self.assertFalse(figures[0].layout.showlegend)
+        self.assertEqual(fit_trace.name, "線形フィット")
+        self.assertIn("相関係数 r =", figures[0].layout.annotations[-1].text)
         self.assertEqual(figures[0].layout.yaxis.title.text, "月間支出額")
         self.assertEqual(figures[0].layout.yaxis.rangemode, "tozero")
         self.assertEqual(figures[0].layout.yaxis.tickvals[0], 0)
@@ -184,7 +189,7 @@ class GraphGeneratorNoSpendScatterTest(unittest.TestCase):
                 df, view="previous_month_income", include_plotlyjs=False
             )
 
-        trace = figures[0].data[0]
+        trace = figures[0].data[-1]
         self.assertEqual(list(trace.x), [500_000, 400_000])
         self.assertEqual(list(trace.y), [120_000, 30_000])
         self.assertEqual(
@@ -194,8 +199,10 @@ class GraphGeneratorNoSpendScatterTest(unittest.TestCase):
                 for target_month in target_months
             ],
         )
-        self.assertEqual(figures[0].layout.title.text, "前月収入 × 月間支出額")
+        self.assertIsNone(figures[0].layout.title.text)
         self.assertEqual(figures[0].layout.xaxis.title.text, "前月収入")
+        self.assertEqual(figures[0].data[0].name, "線形フィット")
+        self.assertIn("相関係数 r =", figures[0].layout.annotations[-1].text)
         self.assertIn("¥10万", figures[0].layout.xaxis.ticktext)
         self.assertEqual(figures[0].layout.xaxis.rangemode, "tozero")
         self.assertEqual(figures[0].layout.yaxis.rangemode, "tozero")
@@ -229,7 +236,6 @@ class GraphGeneratorNoSpendScatterTest(unittest.TestCase):
                 [0, 2, 1],
                 [50_000, 120_000, 30_000],
                 "変動費の支出日数",
-                "変動費の支出日数 × 月間支出額",
                 target_months,
             ),
             (
@@ -237,12 +243,11 @@ class GraphGeneratorNoSpendScatterTest(unittest.TestCase):
                 [15_000, 30_000],
                 [120_000, 30_000],
                 "変動費の支出日平均",
-                "変動費の支出日平均 × 月間支出額",
                 target_months[1:],
             ),
         ]
 
-        for view, x_values, y_values, x_title, title, months in cases:
+        for view, x_values, y_values, x_title, months in cases:
             with self.subTest(view=view):
                 figures: list[go.Figure] = []
 
@@ -260,15 +265,19 @@ class GraphGeneratorNoSpendScatterTest(unittest.TestCase):
                     )
 
                 figure = figures[0]
-                trace = figure.data[0]
+                trace = figure.data[-1]
                 self.assertEqual(list(trace.x), x_values)
                 self.assertEqual(list(trace.y), y_values)
                 self.assertEqual(
                     list(trace.customdata),
                     [f"{month.year}年{month.month}月" for month in months],
                 )
-                self.assertEqual(figure.layout.title.text, title)
+                self.assertIsNone(figure.layout.title.text)
                 self.assertEqual(figure.layout.xaxis.title.text, x_title)
+                self.assertEqual(figure.data[0].name, "線形フィット")
+                self.assertIn(
+                    "相関係数 r =", figure.layout.annotations[-1].text
+                )
                 self.assertEqual(figure.layout.xaxis.rangemode, "tozero")
                 self.assertEqual(figure.layout.yaxis.rangemode, "tozero")
                 self.assertEqual(graph_html, "<div>chart</div>")

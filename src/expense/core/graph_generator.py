@@ -1315,7 +1315,6 @@ class GraphGenerator(Base):
                 "dtick": 5,
             }
             hover_x = "ノーマネーデー %{x}日"
-            title = "ノーマネーデー × 月間支出額"
         elif view == "previous_month_income":
             income = completed.loc[
                 completed["expense_type"].isin(self.all_income_types)
@@ -1334,7 +1333,6 @@ class GraphGenerator(Base):
                 "rangemode": "tozero",
             }
             hover_x = "前月収入 ¥%{x:,.0f}"
-            title = "前月収入 × 月間支出額"
         elif view == "variable_spend_days":
             monthly["variable_spend_days"] = variable_spend_days.reindex(
                 monthly.index, fill_value=0
@@ -1347,7 +1345,6 @@ class GraphGenerator(Base):
                 "dtick": 5,
             }
             hover_x = "変動費の支出日数 %{x}日"
-            title = "変動費の支出日数 × 月間支出額"
         else:
             monthly["variable_spend_days"] = variable_spend_days.reindex(
                 monthly.index, fill_value=0
@@ -1368,17 +1365,43 @@ class GraphGenerator(Base):
                 "rangemode": "tozero",
             }
             hover_x = "変動費の支出日平均 ¥%{x:,.0f}"
-            title = "変動費の支出日平均 × 月間支出額"
 
         month_labels = [
             f"{month.year}年{month.month}月" for month in monthly.index
         ]
-        fig = go.Figure(
+        x_data = np.asarray(x_values, dtype=float)
+        y_data = np.asarray(monthly["expense_amount"], dtype=float)
+        has_x_variance = bool(len(x_data) > 1 and np.ptp(x_data) > 0)
+        has_fit = has_x_variance
+        correlation_text = "相関係数 r = 算出不可"
+        fig = go.Figure()
+        fit_color = "#e07a5f" if theme != "dark" else "#ff9b7d"
+
+        if has_fit:
+            slope, intercept = np.polyfit(x_data, y_data, 1)
+            fit_x = np.linspace(x_data.min(), x_data.max(), 100)
+            fig.add_trace(
+                go.Scatter(
+                    x=fit_x,
+                    y=slope * fit_x + intercept,
+                    mode="lines",
+                    name="線形フィット",
+                    line=dict(color=fit_color, width=2, dash="dash"),
+                    hoverinfo="skip",
+                )
+            )
+            if np.ptp(y_data) > 0:
+                correlation = float(np.corrcoef(x_data, y_data)[0, 1])
+                correlation_text = f"相関係数 r = {correlation:.2f}"
+
+        fig.add_trace(
             go.Scatter(
-                x=x_values,
-                y=monthly["expense_amount"],
+                x=x_data,
+                y=y_data,
                 customdata=month_labels,
                 mode="markers",
+                name="各月",
+                showlegend=False,
                 marker=dict(
                     size=11,
                     color="#6699ee" if theme != "dark" else "#8ab4f8",
@@ -1407,13 +1430,27 @@ class GraphGenerator(Base):
             ymax_for_format=float(monthly["expense_amount"].max()),
         )
         fig.update_layout(
-            title_text=title,
             xaxis_title=x_title,
             yaxis_title="月間支出額",
             xaxis=x_axis_settings,
             yaxis=dict(fixedrange=False, rangemode="tozero"),
             height=420,
             showlegend=False,
+        )
+        fig.add_annotation(
+            x=0.98,
+            y=0.98,
+            xref="paper",
+            yref="paper",
+            text=correlation_text,
+            xanchor="right",
+            yanchor="top",
+            showarrow=False,
+            bgcolor="#f3f4f6" if theme != "dark" else "#374151",
+            bordercolor=fit_color,
+            borderwidth=1,
+            borderpad=4,
+            font=dict(size=12),
         )
         graph_html = self._figure_to_html(
             fig, include_plotlyjs, clear_hover_on_leave=True
