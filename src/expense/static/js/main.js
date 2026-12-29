@@ -292,21 +292,7 @@ function initNoSpendCalendar() {
   detailDialog.addEventListener("click", (event) => {
     if (event.target === detailDialog) detailDialog.close();
   });
-  detailDialog.addEventListener("pointerdown", (event) => {
-    if (event.pointerType !== "touch" || !event.isPrimary) return;
-    detailSwipeStart = {
-      pointerId: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-    };
-  });
-  detailDialog.addEventListener("pointerup", (event) => {
-    if (!detailSwipeStart || event.pointerId !== detailSwipeStart.pointerId) {
-      return;
-    }
-    const deltaX = event.clientX - detailSwipeStart.x;
-    const deltaY = event.clientY - detailSwipeStart.y;
-    detailSwipeStart = null;
+  const handleDetailSwipe = (deltaX, deltaY) => {
     if (
       Math.abs(deltaX) < 48 ||
       Math.abs(deltaX) < Math.abs(deltaY) * 1.25 ||
@@ -342,8 +328,39 @@ function initNoSpendCalendar() {
       nextDate,
       "この日はノーマネーデーです💯",
     );
-  });
-  detailDialog.addEventListener("pointercancel", () => {
+  };
+  detailDialog.addEventListener(
+    "touchstart",
+    (event) => {
+      if (event.touches.length !== 1) {
+        detailSwipeStart = null;
+        return;
+      }
+      const touch = event.touches[0];
+      detailSwipeStart = {
+        identifier: touch.identifier,
+        x: touch.clientX,
+        y: touch.clientY,
+      };
+    },
+    { passive: true },
+  );
+  detailDialog.addEventListener(
+    "touchend",
+    (event) => {
+      if (!detailSwipeStart) return;
+      const touch = Array.from(event.changedTouches).find(
+        (item) => item.identifier === detailSwipeStart.identifier,
+      );
+      if (!touch) return;
+      const deltaX = touch.clientX - detailSwipeStart.x;
+      const deltaY = touch.clientY - detailSwipeStart.y;
+      detailSwipeStart = null;
+      handleDetailSwipe(deltaX, deltaY);
+    },
+    { passive: true },
+  );
+  detailDialog.addEventListener("touchcancel", () => {
     detailSwipeStart = null;
   });
 
