@@ -90,6 +90,7 @@ function initNoSpendCalendar() {
   let detailSwipeStart = null;
   let detailRequestID = 0;
   let selectedDetailDate = null;
+  let selectedDetailMonth = null;
   const getConfiguredTypes = (groupName) =>
     new Set(
       Array.from(
@@ -138,21 +139,31 @@ function initNoSpendCalendar() {
     );
   };
 
-  const showDayExpenses = async (date, selectedDate) => {
+  const formatDayTitle = (date) =>
+    date.toLocaleDateString("ja-JP", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      weekday: "short",
+    });
+
+  const showExpenses = async (
+    url,
+    title,
+    selectedDate,
+    emptyMessage,
+    monthForSwipe = null,
+  ) => {
     const activeRequestID = ++detailRequestID;
     selectedDetailDate = selectedDate;
+    selectedDetailMonth = monthForSwipe;
     const loadingHeight = detailDialog.open
       ? `${getDetailContentHeight()}px`
       : "";
     resizeDetailDialog(() => {
       detailDialog.style.minHeight = loadingHeight;
       detailDialog.classList.add("is-empty-state");
-      detailDate.textContent = selectedDate.toLocaleDateString("ja-JP", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-        weekday: "short",
-      });
+      detailDate.textContent = title;
       detailStatus.textContent = "読み込み中...";
       detailList.replaceChildren();
       detailTotal.hidden = true;
@@ -160,29 +171,34 @@ function initNoSpendCalendar() {
     if (!detailDialog.open) detailDialog.showModal();
 
     try {
-      const response = await fetch(
-        `/api/no_spend_days/expenses?date=${encodeURIComponent(date)}`,
-        { cache: "no-store" },
-      );
+      const response = await fetch(url, { cache: "no-store" });
       if (!response.ok) throw new Error("支出履歴を読み込めませんでした。");
       const { expenses } = await response.json();
       if (activeRequestID !== detailRequestID) return;
       if (!expenses.length) {
         resizeDetailDialog(() => {
           detailDialog.style.minHeight = "";
-          detailStatus.textContent = "この日はノーマネーデーです💯";
+          detailStatus.textContent = emptyMessage;
         });
         return;
       }
 
-      const expensesByType = new Map();
+      const expensesByDateAndType = new Map();
       let total = 0;
       for (const expense of expenses) {
         const amount = Number(expense.expense_amount);
-        let group = expensesByType.get(expense.expense_type);
+        const groupKey = expense.date
+          ? `${expense.date}\u0000${expense.expense_type}`
+          : expense.expense_type;
+        let group = expensesByDateAndType.get(groupKey);
         if (!group) {
-          group = { expenses: [], subtotal: 0 };
-          expensesByType.set(expense.expense_type, group);
+          group = {
+            date: expense.date || "",
+            expenseType: expense.expense_type,
+            expenses: [],
+            subtotal: 0,
+          };
+          expensesByDateAndType.set(groupKey, group);
         }
         group.expenses.push({ expense, amount });
         group.subtotal += amount;
@@ -196,14 +212,16 @@ function initNoSpendCalendar() {
           : variableTypes.has(expenseType)
             ? 1
             : 2;
-      const orderedExpenses = Array.from(expensesByType).sort(
-        ([leftType], [rightType]) =>
-          expenseTypePriority(leftType) - expenseTypePriority(rightType),
+      const orderedExpenses = Array.from(expensesByDateAndType).sort(
+        ([, left], [, right]) =>
+          left.date.localeCompare(right.date) ||
+          expenseTypePriority(left.expenseType) -
+            expenseTypePriority(right.expenseType),
       );
-      for (const [expenseType, group] of orderedExpenses) {
+      for (const [, group] of orderedExpenses) {
         const item = document.createElement("li");
-        if (fixedTypes.has(expenseType)) item.classList.add("is-fixed");
-        else if (variableTypes.has(expenseType)) {
+        if (fixedTypes.has(group.expenseType)) item.classList.add("is-fixed");
+        else if (variableTypes.has(group.expenseType)) {
           item.classList.add("is-variable");
         }
         const header = document.createElement("div");
@@ -212,7 +230,14 @@ function initNoSpendCalendar() {
         const details = document.createElement("div");
         header.className = "no-spend-detail-group-header";
         details.className = "no-spend-detail-expenses";
-        type.textContent = expenseType;
+        const dateLabel = group.date
+          ? `${new Date(`${group.date}T00:00:00`).toLocaleDateString("ja-JP", {
+              month: "numeric",
+              day: "numeric",
+              weekday: "short",
+            })} · `
+          : "";
+        type.textContent = `${dateLabel}${group.expenseType}`;
         subtotal.textContent = `¥${group.subtotal.toLocaleString("ja-JP")}`;
         header.append(type, subtotal);
 
@@ -249,6 +274,19 @@ function initNoSpendCalendar() {
     }
   };
 
+  const showMonthExpenses = (monthDate) => {
+    const year = monthDate.getFullYear();
+    const monthIndex = monthDate.getMonth();
+    const month = `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
+    showExpenses(
+      `/api/no_spend_days/month_expenses?month=${encodeURIComponent(month)}`,
+      `${year}年${monthIndex + 1}月`,
+      null,
+      "この月に支出記録はありません",
+      new Date(year, monthIndex, 1),
+    );
+  };
+
   detailClose.addEventListener("click", () => detailDialog.close());
   detailDismiss.addEventListener("click", () => detailDialog.close());
   detailDialog.addEventListener("click", (event) => {
@@ -263,17 +301,31 @@ function initNoSpendCalendar() {
     };
   });
   detailDialog.addEventListener("pointerup", (event) => {
-    if (
-      !detailSwipeStart ||
-      event.pointerId !== detailSwipeStart.pointerId ||
-      !selectedDetailDate
-    ) {
+    if (!detailSwipeStart || event.pointerId !== detailSwipeStart.pointerId) {
       return;
     }
     const deltaX = event.clientX - detailSwipeStart.x;
     const deltaY = event.clientY - detailSwipeStart.y;
     detailSwipeStart = null;
-    if (Math.abs(deltaX) < 48 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) {
+    if (
+      Math.abs(deltaX) < 48 ||
+      Math.abs(deltaX) < Math.abs(deltaY) * 1.25 ||
+      (!selectedDetailDate && !selectedDetailMonth)
+    ) {
+      return;
+    }
+
+    if (selectedDetailMonth) {
+      const offset = deltaX < 0 ? 1 : -1;
+      const nextMonth = new Date(
+        selectedDetailMonth.getFullYear(),
+        selectedDetailMonth.getMonth() + offset,
+        1,
+      );
+      if (nextMonth > currentMonth) return;
+      selectedMonth.setTime(nextMonth.getTime());
+      renderMonth();
+      showMonthExpenses(nextMonth);
       return;
     }
 
@@ -284,7 +336,12 @@ function initNoSpendCalendar() {
     const date = `${nextDate.getFullYear()}-${String(
       nextDate.getMonth() + 1,
     ).padStart(2, "0")}-${String(nextDate.getDate()).padStart(2, "0")}`;
-    showDayExpenses(date, nextDate);
+    showExpenses(
+      `/api/no_spend_days/expenses?date=${encodeURIComponent(date)}`,
+      formatDayTitle(nextDate),
+      nextDate,
+      "この日はノーマネーデーです💯",
+    );
   });
   detailDialog.addEventListener("pointercancel", () => {
     detailSwipeStart = null;
@@ -297,6 +354,10 @@ function initNoSpendCalendar() {
     const month = `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
     const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
     monthLabel.textContent = `${year}年${monthIndex + 1}月`;
+    monthLabel.setAttribute(
+      "aria-label",
+      `${year}年${monthIndex + 1}月の支出明細を表示`,
+    );
     nextButton.disabled = selectedMonth >= currentMonth;
     calendar.replaceChildren();
     summary.textContent = "読み込み中...";
@@ -367,7 +428,13 @@ function initNoSpendCalendar() {
         if (!future) {
           cell.addEventListener("click", () => {
             const date = `${month}-${String(day).padStart(2, "0")}`;
-            showDayExpenses(date, new Date(year, monthIndex, day));
+            const selectedDate = new Date(year, monthIndex, day);
+            showExpenses(
+              `/api/no_spend_days/expenses?date=${encodeURIComponent(date)}`,
+              formatDayTitle(selectedDate),
+              selectedDate,
+              "この日はノーマネーデーです💯",
+            );
           });
         }
         fragment.append(cell);
@@ -401,6 +468,9 @@ function initNoSpendCalendar() {
 
   previousButton.addEventListener("click", () => changeMonth(-1));
   nextButton.addEventListener("click", () => changeMonth(1));
+  monthLabel.addEventListener("click", () => {
+    showMonthExpenses(selectedMonth);
+  });
   calendar.addEventListener("pointerdown", (event) => {
     if (event.pointerType !== "touch" || !event.isPrimary) return;
     swipeStart = {

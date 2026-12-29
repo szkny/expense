@@ -576,6 +576,49 @@ def get_no_spend_day_expenses(date: str) -> JSONResponse:
     )
 
 
+@app.get("/api/no_spend_days/month_expenses", response_class=JSONResponse)
+def get_no_spend_month_expenses(month: str) -> JSONResponse:
+    """Return configured expense details for a calendar month."""
+    try:
+        month_start = dt.date.fromisoformat(f"{month}-01")
+    except ValueError as error:
+        raise HTTPException(
+            status_code=422, detail="month must use YYYY-MM format"
+        ) from error
+    if month_start.strftime("%Y-%m") != month:
+        raise HTTPException(
+            status_code=422, detail="month must use YYYY-MM format"
+        )
+
+    next_month = (
+        dt.date(month_start.year + 1, 1, 1)
+        if month_start.month == 12
+        else dt.date(month_start.year, month_start.month + 1, 1)
+    )
+    server_tools = ServerTools(app, gspread_handler)
+    excluded_types = set(
+        server_tools.all_income_types + server_tools.exclude_types
+    )
+    expenses = [
+        {
+            "date": expense_date,
+            "expense_type": expense_type,
+            "expense_memo": expense_memo,
+            "expense_amount": expense_amount,
+        }
+        for expense_date, expense_type, expense_memo, expense_amount in (
+            server_tools.expense_handler.history_store.expense_records_between(
+                month_start.isoformat(), next_month.isoformat()
+            )
+        )
+        if expense_type not in excluded_types
+    ]
+    return JSONResponse(
+        content={"month": month, "expenses": expenses},
+        headers={"Cache-Control": "no-store"},
+    )
+
+
 @app.get("/api/spreadsheet_url", response_class=JSONResponse)
 def get_spreadsheet_url() -> JSONResponse:
     return JSONResponse(

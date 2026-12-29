@@ -1322,10 +1322,29 @@ img.screenshot {
   margin: 16px 0 8px;
 }
 
-.no-spend-toolbar strong {
+.no-spend-month {
   min-width: 8rem;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
   text-align: center;
   font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.no-spend-month:hover {
+  color: #1d4ed8;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.no-spend-month:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
 }
 
 .no-spend-nav {
