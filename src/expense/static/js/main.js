@@ -170,7 +170,7 @@ function initNoSpendCalendar() {
       if (!expenses.length) {
         resizeDetailDialog(() => {
           detailDialog.style.minHeight = "";
-          detailStatus.textContent = "この日はノーマネーデーです。";
+          detailStatus.textContent = "この日はノーマネーデーです💯";
         });
         return;
       }
