@@ -1,4 +1,4 @@
-const CACHE_NAME = "expense-cache-v12";
+const CACHE_NAME = "expense-cache-v14";
 const urlsToCache = [
   "/",
   "/asset_management",

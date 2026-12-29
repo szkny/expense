@@ -14,6 +14,20 @@ const allChartConfigs = {
     { id: "daily", endpoint: "/api/daily_chart", hasDropdown: true },
     { id: "bar", endpoint: "/api/bar_chart", hasDropdown: false },
     {
+      id: "no-spend-scatter",
+      endpoint: "/api/no_spend_scatter_chart",
+      hasDropdown: true,
+      dateParam: "view",
+      optionsKey: "views",
+      optionLabel: (view) =>
+        ({
+          no_spend_days: "ノーマネーデー × 月間支出額",
+          previous_month_income: "前月収入 × 月間支出額",
+          variable_spend_days: "変動費の支出日数 × 月間支出額",
+          average_variable_spend_per_day: "変動費の支出日平均 × 月間支出額",
+        })[view] || view,
+    },
+    {
       id: "annual-fiscal-report",
       endpoint: "/api/annual_fiscal_report_chart",
       hasDropdown: true,
@@ -243,7 +257,9 @@ async function restoreCachedChart(config) {
   container.dataset.cacheSavedAt = String(cached.savedAt);
 
   if (config.hasDropdown) {
-    setupDropdownAndReload(config, cached.options, cached.options[0]);
+    const selectedValue =
+      cached.params[config.dateParam || "month"] || cached.options[0];
+    setupDropdownAndReload(config, cached.options, selectedValue);
   } else {
     setupReloadButtonOnly(config);
   }
@@ -316,7 +332,9 @@ export async function fetchAndRenderChart(config, params = {}, force = false) {
     if (config.hasDropdown) {
       const data = await response.json();
       html = data.html || "";
-      options = data.months || data.years || [];
+      options = config.optionsKey
+        ? data[config.optionsKey] || []
+        : data.months || data.years || [];
       const param = config.dateParam || "month";
       if (!cacheParams[param] && options.length > 0) {
         cacheParams[param] = options[0];

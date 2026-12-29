@@ -1244,6 +1244,183 @@ class GraphGenerator(Base):
         log.info("end 'generate_monthly_bar_chart' method")
         return graph_html
 
+    def generate_no_spend_scatter_chart(
+        self,
+        df_records: pd.DataFrame,
+        view: str = "no_spend_days",
+        theme: str = "light",
+        include_plotlyjs: bool | str = True,
+    ) -> str:
+        """完了月ごとの支出額を選択した指標と比較する。"""
+        log.info("start 'generate_no_spend_scatter_chart' method")
+        if df_records.empty or view not in {
+            "no_spend_days",
+            "previous_month_income",
+            "variable_spend_days",
+            "average_variable_spend_per_day",
+        }:
+            return ""
+
+        df_graph = df_records.loc[
+            df_records["expense_type"].isin(
+                self.fixed_types + self.variable_types + self.all_income_types
+            )
+        ].copy()
+        if df_graph.empty:
+            return ""
+
+        df_graph["date"] = pd.to_datetime(df_graph["date"], errors="coerce")
+        df_graph["expense_amount"] = pd.to_numeric(
+            df_graph["expense_amount"], errors="coerce"
+        )
+        df_graph.dropna(subset=["date", "expense_amount"], inplace=True)
+        if df_graph.empty:
+            return ""
+
+        df_graph["month"] = df_graph["date"].dt.to_period("M")
+        current_month = pd.Timestamp.today().to_period("M")
+        completed = df_graph.loc[df_graph["month"] < current_month]
+        expenses = completed.loc[
+            completed["expense_type"].isin(
+                self.fixed_types + self.variable_types
+            )
+        ]
+        variable_expenses = completed.loc[
+            completed["expense_type"].isin(self.variable_types)
+        ]
+        monthly = expenses.groupby("month").agg(
+            expense_amount=("expense_amount", "sum"),
+        )
+        if monthly.empty:
+            return ""
+
+        variable_spend_days = variable_expenses.groupby("month")[
+            "date"
+        ].nunique()
+        variable_amounts = variable_expenses.groupby("month")[
+            "expense_amount"
+        ].sum()
+
+        if view == "no_spend_days":
+            spend_days = expenses.groupby("month")["date"].nunique()
+            monthly["no_spend_days"] = [
+                month.days_in_month - count
+                for month, count in spend_days.items()
+            ]
+            x_values = monthly["no_spend_days"]
+            x_title = "ノーマネーデー（日数）"
+            x_axis_settings = {
+                "fixedrange": False,
+                "rangemode": "tozero",
+                "dtick": 5,
+            }
+            hover_x = "ノーマネーデー %{x}日"
+            title = "ノーマネーデー × 月間支出額"
+        elif view == "previous_month_income":
+            income = completed.loc[
+                completed["expense_type"].isin(self.all_income_types)
+            ]
+            monthly_income = income.groupby("month")["expense_amount"].sum()
+            previous_month_income = monthly_income.reindex(
+                monthly.index - 1
+            ).fillna(0)
+            monthly["previous_month_income"] = previous_month_income.to_numpy()
+            x_values = monthly["previous_month_income"]
+            x_title = "前月収入"
+            x_axis_settings = {
+                "tickprefix": "¥",
+                "tickformat": ",",
+                "fixedrange": False,
+                "rangemode": "tozero",
+            }
+            hover_x = "前月収入 ¥%{x:,.0f}"
+            title = "前月収入 × 月間支出額"
+        elif view == "variable_spend_days":
+            monthly["variable_spend_days"] = variable_spend_days.reindex(
+                monthly.index, fill_value=0
+            )
+            x_values = monthly["variable_spend_days"]
+            x_title = "変動費の支出日数"
+            x_axis_settings = {
+                "fixedrange": False,
+                "rangemode": "tozero",
+                "dtick": 5,
+            }
+            hover_x = "変動費の支出日数 %{x}日"
+            title = "変動費の支出日数 × 月間支出額"
+        else:
+            monthly["variable_spend_days"] = variable_spend_days.reindex(
+                monthly.index, fill_value=0
+            )
+            monthly = monthly.loc[monthly["variable_spend_days"] > 0].copy()
+            if monthly.empty:
+                return ""
+            monthly["average_variable_spend"] = (
+                variable_amounts.reindex(monthly.index)
+                / monthly["variable_spend_days"]
+            )
+            x_values = monthly["average_variable_spend"]
+            x_title = "変動費の支出日平均"
+            x_axis_settings = {
+                "tickprefix": "¥",
+                "tickformat": ",",
+                "fixedrange": False,
+                "rangemode": "tozero",
+            }
+            hover_x = "変動費の支出日平均 ¥%{x:,.0f}"
+            title = "変動費の支出日平均 × 月間支出額"
+
+        month_labels = [
+            f"{month.year}年{month.month}月" for month in monthly.index
+        ]
+        fig = go.Figure(
+            go.Scatter(
+                x=x_values,
+                y=monthly["expense_amount"],
+                customdata=month_labels,
+                mode="markers",
+                marker=dict(
+                    size=11,
+                    color="#6699ee" if theme != "dark" else "#8ab4f8",
+                    opacity=0.8,
+                ),
+                hovertemplate=(
+                    f"%{{customdata}}<br>{hover_x}"
+                    "<br>月間支出額 ¥%{y:,.0f}<extra></extra>"
+                ),
+            )
+        )
+        if view in {
+            "previous_month_income",
+            "average_variable_spend_per_day",
+        }:
+            x_axis_settings.update(
+                self._format_yaxis_ticks(
+                    fig,
+                    ymax_override=float(x_values.max()),
+                    axis_name="xaxis",
+                )
+            )
+        self._update_layout(
+            fig,
+            theme,
+            ymax_for_format=float(monthly["expense_amount"].max()),
+        )
+        fig.update_layout(
+            title_text=title,
+            xaxis_title=x_title,
+            yaxis_title="月間支出額",
+            xaxis=x_axis_settings,
+            yaxis=dict(fixedrange=False, rangemode="tozero"),
+            height=420,
+            showlegend=False,
+        )
+        graph_html = self._figure_to_html(
+            fig, include_plotlyjs, clear_hover_on_leave=True
+        )
+        log.info("end 'generate_no_spend_scatter_chart' method")
+        return graph_html
+
     def generate_annual_fiscal_report_chart(
         self,
         df_records: pd.DataFrame,
