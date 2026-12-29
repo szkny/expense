@@ -1540,6 +1540,7 @@ img.screenshot {
   min-height: min(14rem, calc(100dvh - 8rem));
   max-height: calc(100dvh - 3rem);
   overflow-y: auto;
+  overscroll-behavior: contain;
   touch-action: pan-y;
   padding: 20px;
   border: 1px solid #d1d5db;
