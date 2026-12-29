@@ -1539,7 +1539,7 @@ img.screenshot {
   width: min(28rem, calc(100vw - 3rem));
   min-height: min(14rem, calc(100dvh - 8rem));
   max-height: calc(100dvh - 3rem);
-  overflow-y: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
   touch-action: pan-y;
   padding: 20px;
@@ -1604,9 +1604,13 @@ img.screenshot {
 
 .no-spend-detail-list {
   display: grid;
+  min-height: 0;
+  flex: 1 1 auto;
   gap: 8px;
   margin: 0;
   padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
 }
 
