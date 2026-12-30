@@ -1695,9 +1695,7 @@ img.screenshot {
   font-weight: 600;
 }
 
-.no-spend-detail-dialog.is-month-detail
-  .no-spend-detail-expense
-  > span:last-child {
+.no-spend-detail-list li span.no-spend-detail-amount {
   color: #98a2b3;
 }
 
@@ -2305,9 +2303,7 @@ tr:nth-child(even) {
   color: #cbd5e1;
 }
 
-.dark .no-spend-detail-dialog.is-month-detail
-  .no-spend-detail-expense
-  > span:last-child {
+.dark .no-spend-detail-list li span.no-spend-detail-amount {
   color: #8291a6;
 }
 

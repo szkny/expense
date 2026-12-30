@@ -268,6 +268,7 @@ function initNoSpendCalendar() {
           const memo = document.createElement("span");
           const detailAmount = document.createElement("span");
           detail.className = "no-spend-detail-expense";
+          detailAmount.className = "no-spend-detail-amount";
           memo.textContent = expense.expense_memo || "";
           detail.append(memo);
           detailAmount.textContent = `¥${amount.toLocaleString("ja-JP")}`;
