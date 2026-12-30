@@ -1844,7 +1844,13 @@ img.screenshot {
   justify-content: center;
   align-items: center;
   background: rgba(0, 0, 0, 0.2);
+  opacity: 0;
   pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.chart-loading-overlay.is-visible {
+  opacity: 1;
 }
 
 .chart-loading-overlay::before {
@@ -1866,6 +1872,10 @@ img.screenshot {
   .chart-loading-overlay::before,
   .js-plotly-plot {
     animation: none;
+  }
+
+  .chart-loading-overlay {
+    transition: none;
   }
 }
 

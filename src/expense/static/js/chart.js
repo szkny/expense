@@ -221,15 +221,50 @@ function showChartLoadingOverlay(container) {
   overlay.setAttribute("role", "status");
   overlay.setAttribute("aria-label", "グラフを更新中");
   overlay.innerHTML = '<div class="spinner"></div>';
+  let showFrame = null;
+  let removeTimer = null;
+  let overlayTarget = null;
+
+  const detach = () => {
+    overlay.remove();
+    overlayTarget?.classList.remove("chart-refreshing");
+    overlayTarget = null;
+    removeTimer = null;
+  };
 
   return {
     attach: () => {
-      container.classList.add("chart-refreshing");
-      container.appendChild(overlay);
+      if (removeTimer !== null) {
+        clearTimeout(removeTimer);
+        removeTimer = null;
+      }
+      if (showFrame !== null) cancelAnimationFrame(showFrame);
+      const graph = container.querySelector(".plotly-graph-div");
+      const target = graph || container;
+      if (overlayTarget && overlayTarget !== target) {
+        overlayTarget.classList.remove("chart-refreshing");
+      }
+      overlayTarget = target;
+      overlayTarget.classList.add("chart-refreshing");
+      if (overlay.parentElement !== overlayTarget) {
+        overlayTarget.appendChild(overlay);
+      }
+      showFrame = requestAnimationFrame(() => {
+        overlay.classList.add("is-visible");
+        showFrame = null;
+      });
     },
     remove: () => {
-      container.classList.remove("chart-refreshing");
-      overlay.remove();
+      if (showFrame !== null) {
+        cancelAnimationFrame(showFrame);
+        showFrame = null;
+      }
+      overlay.classList.remove("is-visible");
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        detach();
+      } else {
+        removeTimer = window.setTimeout(detach, 200);
+      }
     },
   };
 }
@@ -264,8 +299,6 @@ async function restoreCachedChart(config) {
     setupReloadButtonOnly(config);
   }
 
-  const loadingOverlay = showChartLoadingOverlay(container);
-  loadingOverlay.attach();
   try {
     await runChartScripts(container);
   } catch (error) {
@@ -273,18 +306,23 @@ async function restoreCachedChart(config) {
     delete container.dataset.loaded;
     delete container.dataset.cacheSavedAt;
     return null;
-  } finally {
-    loadingOverlay.remove();
   }
   return cached;
 }
 
 async function loadChartWithCache(config, params = {}) {
   const cached = await restoreCachedChart(config);
-  await fetchAndRenderChart(config, params, Boolean(cached));
+  await fetchAndRenderChart(config, params, Boolean(cached), {
+    showLoadingOverlay: false,
+  });
 }
 
-export async function fetchAndRenderChart(config, params = {}, force = false) {
+export async function fetchAndRenderChart(
+  config,
+  params = {},
+  force = false,
+  { showLoadingOverlay = true } = {},
+) {
   if (Object.keys(params).length === 0 && config.defaultParams) {
     params = config.defaultParams();
   }
@@ -301,7 +339,7 @@ export async function fetchAndRenderChart(config, params = {}, force = false) {
   if (!hasPreviousChart) {
     container.classList.add("loading");
     container.innerHTML = '<div class="spinner"></div>';
-  } else {
+  } else if (showLoadingOverlay) {
     loadingOverlay = showChartLoadingOverlay(container);
     loadingOverlay.attach();
   }
@@ -368,6 +406,7 @@ export async function fetchAndRenderChart(config, params = {}, force = false) {
       initAssetMasking();
     }
     await runChartScripts(container);
+    loadingOverlay?.attach();
     container.dataset.cacheSavedAt = String(
       saveChartCache(config, html, options, cacheParams),
     );
