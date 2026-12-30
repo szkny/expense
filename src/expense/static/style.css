@@ -1795,7 +1795,7 @@ img.screenshot {
 }
 
 .js-plotly-plot {
-  animation: chart-enter 500ms ease-out both;
+  animation: chart-enter 180ms ease-out both;
 }
 
 @keyframes chart-enter {
