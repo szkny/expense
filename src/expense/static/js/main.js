@@ -184,9 +184,16 @@ function initNoSpendCalendar() {
       }
 
       const expensesByDateAndType = new Map();
+      const totalsByDate = new Map();
       let total = 0;
       for (const expense of expenses) {
         const amount = Number(expense.expense_amount);
+        if (expense.date) {
+          totalsByDate.set(
+            expense.date,
+            (totalsByDate.get(expense.date) ?? 0) + amount,
+          );
+        }
         const groupKey = expense.date
           ? `${expense.date}\u0000${expense.expense_type}`
           : expense.expense_type;
@@ -218,7 +225,28 @@ function initNoSpendCalendar() {
           expenseTypePriority(left.expenseType) -
             expenseTypePriority(right.expenseType),
       );
+      let renderedDate = null;
       for (const [, group] of orderedExpenses) {
+        if (group.date && group.date !== renderedDate) {
+          const dayHeader = document.createElement("li");
+          const day = document.createElement("strong");
+          const dayTotal = document.createElement("strong");
+          dayHeader.className = "no-spend-detail-day-header";
+          day.textContent = new Date(
+            `${group.date}T00:00:00`,
+          ).toLocaleDateString("ja-JP", {
+            month: "numeric",
+            day: "numeric",
+            weekday: "short",
+          });
+          dayTotal.textContent = `小計 ¥${totalsByDate
+            .get(group.date)
+            .toLocaleString("ja-JP")}`;
+          dayHeader.append(day, dayTotal);
+          fragment.append(dayHeader);
+          renderedDate = group.date;
+        }
+
         const item = document.createElement("li");
         if (fixedTypes.has(group.expenseType)) item.classList.add("is-fixed");
         else if (variableTypes.has(group.expenseType)) {
@@ -230,14 +258,7 @@ function initNoSpendCalendar() {
         const details = document.createElement("div");
         header.className = "no-spend-detail-group-header";
         details.className = "no-spend-detail-expenses";
-        const dateLabel = group.date
-          ? `${new Date(`${group.date}T00:00:00`).toLocaleDateString("ja-JP", {
-              month: "numeric",
-              day: "numeric",
-              weekday: "short",
-            })} · `
-          : "";
-        type.textContent = `${dateLabel}${group.expenseType}`;
+        type.textContent = group.expenseType;
         subtotal.textContent = `¥${group.subtotal.toLocaleString("ja-JP")}`;
         header.append(type, subtotal);
 

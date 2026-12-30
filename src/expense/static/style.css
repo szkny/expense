@@ -1629,6 +1629,22 @@ img.screenshot {
   border-left-color: #16a34a;
 }
 
+.no-spend-detail-list li.no-spend-detail-day-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0 6px;
+  border-left: 0;
+  border-bottom-color: #d0d5dd;
+}
+
+.no-spend-detail-day-header > strong:last-child {
+  color: #1d4ed8;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .no-spend-detail-group-header {
   display: flex;
   align-items: flex-start;
@@ -2264,6 +2280,7 @@ tr:nth-child(even) {
 }
 
 .dark .no-spend-detail-group-header > strong:last-child,
+.dark .no-spend-detail-day-header > strong:last-child,
 .dark .no-spend-detail-total {
   color: #93c5fd;
 }
