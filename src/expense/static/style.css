@@ -1719,6 +1719,94 @@ img.screenshot {
   min-height: 100px;
 }
 
+.loading[id$="-chart-container"] {
+  --chart-skeleton-bg: #f3f4f6;
+  --chart-skeleton-line: #d1d5db;
+  --chart-skeleton-grid: #e5e7eb;
+  position: relative;
+  display: block;
+  min-height: 180px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--chart-skeleton-bg);
+}
+
+.loading[id$="-chart-container"] > .spinner {
+  display: none;
+}
+
+.loading[id$="-chart-container"]::before {
+  position: absolute;
+  inset: 16px;
+  background-image:
+    linear-gradient(to top, var(--chart-skeleton-line) 32%, transparent 32%),
+    linear-gradient(to top, var(--chart-skeleton-line) 58%, transparent 58%),
+    linear-gradient(to top, var(--chart-skeleton-line) 44%, transparent 44%),
+    linear-gradient(to top, var(--chart-skeleton-line) 78%, transparent 78%),
+    linear-gradient(to top, var(--chart-skeleton-line) 55%, transparent 55%),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0 36px,
+      var(--chart-skeleton-grid) 37px 38px
+    );
+  background-repeat: no-repeat;
+  background-position:
+    12% bottom,
+    30% bottom,
+    48% bottom,
+    66% bottom,
+    84% bottom,
+    left top;
+  background-size:
+    8% 72%,
+    8% 72%,
+    8% 72%,
+    8% 72%,
+    8% 72%,
+    100% 100%;
+  content: "";
+  opacity: 0.8;
+}
+
+.loading[id$="-chart-container"]::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 44%,
+    rgba(255, 255, 255, 0.18) 50%,
+    transparent 56%
+  );
+  content: "";
+  transform: translateX(-100%);
+  animation: chart-shimmer 3s ease-in-out infinite;
+}
+
+.dark .loading[id$="-chart-container"] {
+  --chart-skeleton-bg: #20283c;
+  --chart-skeleton-line: #374151;
+  --chart-skeleton-grid: #303a4e;
+}
+
+@keyframes chart-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.js-plotly-plot {
+  animation: chart-enter 500ms ease-out both;
+}
+
+@keyframes chart-enter {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 [id$="-chart-container"] {
   overflow: hidden;
   border-radius: 18px;
@@ -1757,6 +1845,28 @@ img.screenshot {
   align-items: center;
   background: rgba(0, 0, 0, 0.2);
   pointer-events: none;
+}
+
+.chart-loading-overlay::before {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 44%,
+    rgba(255, 255, 255, 0.08) 50%,
+    transparent 56%
+  );
+  content: "";
+  transform: translateX(-100%);
+  animation: chart-shimmer 3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading[id$="-chart-container"]::after,
+  .chart-loading-overlay::before,
+  .js-plotly-plot {
+    animation: none;
+  }
 }
 
 .symbol-selector {
@@ -2297,7 +2407,8 @@ tr:nth-child(even) {
   color: #93c5fd;
 }
 
-.dark .no-spend-detail-dialog.is-month-detail
+.dark
+  .no-spend-detail-dialog.is-month-detail
   .no-spend-detail-group-header
   > strong:last-child {
   color: #cbd5e1;
