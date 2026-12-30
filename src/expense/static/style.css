@@ -1687,6 +1687,20 @@ img.screenshot {
   font-variant-numeric: tabular-nums;
 }
 
+.no-spend-detail-dialog.is-month-detail
+  .no-spend-detail-group-header
+  > strong:last-child {
+  color: #475467;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.no-spend-detail-dialog.is-month-detail
+  .no-spend-detail-expense
+  > span:last-child {
+  color: #98a2b3;
+}
+
 .no-spend-detail-total {
   margin: 12px 0;
   color: #1d4ed8;
@@ -2283,6 +2297,18 @@ tr:nth-child(even) {
 .dark .no-spend-detail-day-header > strong:last-child,
 .dark .no-spend-detail-total {
   color: #93c5fd;
+}
+
+.dark .no-spend-detail-dialog.is-month-detail
+  .no-spend-detail-group-header
+  > strong:last-child {
+  color: #cbd5e1;
+}
+
+.dark .no-spend-detail-dialog.is-month-detail
+  .no-spend-detail-expense
+  > span:last-child {
+  color: #8291a6;
 }
 
 .dark input,

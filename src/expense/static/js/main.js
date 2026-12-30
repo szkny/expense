@@ -162,6 +162,7 @@ function initNoSpendCalendar() {
       : "";
     resizeDetailDialog(() => {
       detailDialog.style.minHeight = loadingHeight;
+      detailDialog.classList.toggle("is-month-detail", Boolean(monthForSwipe));
       detailDialog.classList.add("is-empty-state");
       detailDate.textContent = title;
       detailStatus.textContent = "読み込み中...";
@@ -239,7 +240,7 @@ function initNoSpendCalendar() {
             day: "numeric",
             weekday: "short",
           });
-          dayTotal.textContent = `小計 ¥${totalsByDate
+          dayTotal.textContent = `¥${totalsByDate
             .get(group.date)
             .toLocaleString("ja-JP")}`;
           dayHeader.append(day, dayTotal);
