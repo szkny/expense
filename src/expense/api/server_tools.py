@@ -208,12 +208,28 @@ class ServerTools(Base):
             # 終端を翌日の00:00未満にして、時刻付きの当日データも含める。
             return int(amounts[dates.ge(start) & dates.lt(end)].sum())
 
+        def calc_variable_daily_average(
+            start: pd.Timestamp, end: pd.Timestamp
+        ) -> int:
+            variable_mask = (
+                dates.ge(start)
+                & dates.lt(end)
+                & df["expense_type"].isin(self.variable_types)
+            )
+            spend_days = dates[variable_mask].dt.normalize().nunique()
+            if not spend_days:
+                return 0
+            return int(amounts[variable_mask].sum()) // spend_days
+
         today_total = calc_total(today, tomorrow)
         monthly_total = calc_total(month_start, next_month_start)
         prev_monthly_total = calc_total(prev_month_start, month_start)
-        monthly_daily_average = monthly_total // t.day
-        prev_month_days = (month_start - prev_month_start).days
-        prev_monthly_daily_average = prev_monthly_total // prev_month_days
+        monthly_daily_average = calc_variable_daily_average(
+            month_start, next_month_start
+        )
+        prev_monthly_daily_average = calc_variable_daily_average(
+            prev_month_start, month_start
+        )
         log.info("end 'generate_report_summary' method")
         return {
             "today_total": today_total,

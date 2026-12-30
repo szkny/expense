@@ -135,8 +135,10 @@ class TestRecurringExpenseDialog(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers["cache-control"], "no-store")
-        self.assertIn("(¥0/日)", response.text)
-        self.assertIn("前月の支出金額 : ¥0 (¥0/日)", response.text)
+        self.assertIn("(変動費 ¥0/日)", response.text)
+        self.assertIn(
+            "前月の支出金額 : ¥0 (変動費 ¥0/日)", response.text
+        )
         self.assertIn("この内容で登録しますか？", response.text)
         self.assertIn('id="no-spend-calendar"', response.text)
         self.assertIn('id="no-spend-previous"', response.text)
@@ -361,6 +363,7 @@ class TestGenerateCommons(unittest.TestCase):
         server_tools.config = {"web_ui": {"record_table": {"max_n_records": 1}}}
         server_tools.all_income_types = []
         server_tools.exclude_types = []
+        server_tools.variable_types = ["食費"]
         server_tools.expense_type_order = ["食費"]
         server_tools.record_type_groups = [
             {"name": "収入", "types": []},
@@ -1268,20 +1271,22 @@ class TestReportSummary(unittest.TestCase):
                         "2026-07-31 23:59",
                     ]
                 ),
+                "expense_type": ["食費", "食費", "家賃", "食費"],
                 "expense_amount": [100, 200, 300, 400],
             }
         )
 
         fixed_now = dt.datetime(2026, 8, 25, 18)
+        server_tools.variable_types = ["食費"]
         with patch("expense.api.server_tools.dt.datetime") as datetime_mock:
             datetime_mock.today.return_value = fixed_now
             result = server_tools.generate_report_summary(df)
 
         self.assertEqual(result["today_total"], 500)
         self.assertEqual(result["monthly_total"], 600)
-        self.assertEqual(result["monthly_daily_average"], 24)
+        self.assertEqual(result["monthly_daily_average"], 150)
         self.assertEqual(result["prev_monthly_total"], 400)
-        self.assertEqual(result["prev_monthly_daily_average"], 12)
+        self.assertEqual(result["prev_monthly_daily_average"], 400)
 
     def test_monthly_total_uses_next_year_as_december_end(self) -> None:
         server_tools = ServerTools.__new__(ServerTools)
@@ -1295,20 +1300,43 @@ class TestReportSummary(unittest.TestCase):
                         "2026-11-30 00:00",
                     ]
                 ),
+                "expense_type": ["食費", "家賃", "食費", "食費"],
                 "expense_amount": [100, 200, 300, 400],
             }
         )
 
         fixed_now = dt.datetime(2026, 12, 14, 18)
+        server_tools.variable_types = ["食費"]
         with patch("expense.api.server_tools.dt.datetime") as datetime_mock:
             datetime_mock.today.return_value = fixed_now
             result = server_tools.generate_report_summary(df)
 
         self.assertEqual(result["today_total"], 200)
         self.assertEqual(result["monthly_total"], 300)
-        self.assertEqual(result["monthly_daily_average"], 21)
+        self.assertEqual(result["monthly_daily_average"], 100)
         self.assertEqual(result["prev_monthly_total"], 400)
-        self.assertEqual(result["prev_monthly_daily_average"], 13)
+        self.assertEqual(result["prev_monthly_daily_average"], 400)
+
+    def test_variable_daily_average_is_zero_without_variable_expenses(
+        self,
+    ) -> None:
+        server_tools = ServerTools.__new__(ServerTools)
+        server_tools.variable_types = ["食費"]
+        df = pd.DataFrame(
+            {
+                "date": pd.to_datetime(["2026-08-25"]),
+                "expense_type": ["家賃"],
+                "expense_amount": [100_000],
+            }
+        )
+
+        fixed_now = dt.datetime(2026, 8, 25)
+        with patch("expense.api.server_tools.dt.datetime") as datetime_mock:
+            datetime_mock.today.return_value = fixed_now
+            result = server_tools.generate_report_summary(df)
+
+        self.assertEqual(result["monthly_total"], 100_000)
+        self.assertEqual(result["monthly_daily_average"], 0)
 
 
 class TestSimulationAverages(unittest.TestCase):
