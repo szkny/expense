@@ -49,6 +49,69 @@ class GraphGeneratorNoSpendScatterTest(unittest.TestCase):
         self.generator.variable_types = ["食費"]
         self.generator.all_income_types = ["収入"]
 
+    def test_scatter_views_are_ordered_by_absolute_correlation(self) -> None:
+        current_month = pd.Timestamp.today().to_period("M")
+        target_months = [current_month - offset for offset in range(5, 0, -1)]
+        records: list[dict[str, object]] = []
+        monthly_expenses = [20_000, 35_000, 55_000, 80_000, 120_000]
+        variable_days = [1, 2, 3, 2, 4]
+        previous_income = [250_000, 150_000, 300_000, 100_000, 400_000]
+
+        for index, month in enumerate(target_months):
+            records.append(
+                {
+                    "date": month.start_time + pd.Timedelta(days=1),
+                    "expense_type": "家賃",
+                    "expense_amount": monthly_expenses[index] // 2,
+                }
+            )
+            variable_amount = monthly_expenses[index] // 2
+            for day in range(variable_days[index]):
+                records.append(
+                    {
+                        "date": month.start_time + pd.Timedelta(days=day + 2),
+                        "expense_type": "食費",
+                        "expense_amount": variable_amount
+                        // variable_days[index],
+                    }
+                )
+            records.append(
+                {
+                    "date": month.start_time - pd.Timedelta(days=1),
+                    "expense_type": "収入",
+                    "expense_amount": previous_income[index],
+                }
+            )
+
+        df_records = pd.DataFrame(records)
+        views = self.generator.get_no_spend_scatter_views_by_correlation(
+            df_records
+        )
+        expected_correlations: dict[str, float] = {}
+        for view in views:
+            figures: list[go.Figure] = []
+
+            def render_figure(
+                figure: go.Figure, *_args: Any, **_kwargs: Any
+            ) -> str:
+                figures.append(figure)
+                return "<div>chart</div>"
+
+            with patch.object(
+                self.generator, "_figure_to_html", side_effect=render_figure
+            ):
+                self.generator.generate_no_spend_scatter_chart(
+                    df_records, view=view, include_plotlyjs=False
+                )
+
+            annotation = figures[0].layout.annotations[-1].text
+            expected_correlations[view] = abs(
+                float(annotation.rsplit("=", 1)[1].strip())
+            )
+
+        values = [expected_correlations[view] for view in views]
+        self.assertEqual(values, sorted(values, reverse=True))
+
     def test_plots_completed_month_spending_against_no_spend_days(
         self,
     ) -> None:

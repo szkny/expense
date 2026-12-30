@@ -1392,21 +1392,27 @@ def get_monthly_bar_chart(request: Request) -> HTMLResponse:
 
 @app.get("/api/no_spend_scatter_chart", response_class=JSONResponse)
 def get_no_spend_scatter_chart(
-    request: Request, view: str = "no_spend_days"
+    request: Request, view: str | None = None
 ) -> JSONResponse:
     log.info("start 'get_no_spend_scatter_chart' method")
-    views = [
+    if view is not None and view not in {
         "no_spend_days",
         "previous_month_income",
         "variable_spend_days",
         "average_variable_spend_per_day",
-    ]
-    if view not in views:
+    }:
         raise HTTPException(status_code=422, detail="Unsupported scatter view")
 
     server_tools = ServerTools(app, gspread_handler)
-    theme = request.cookies.get("theme", "light")
     df_records = get_cached_records(server_tools)
+    views = (
+        server_tools.graph_generator.get_no_spend_scatter_views_by_correlation(
+            df_records
+        )
+    )
+    view = view or views[0]
+
+    theme = request.cookies.get("theme", "light")
     graph_html = get_cached_graph(
         _df_cache_record,
         _df_cache_record_lock,

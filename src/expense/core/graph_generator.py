@@ -1244,6 +1244,104 @@ class GraphGenerator(Base):
         log.info("end 'generate_monthly_bar_chart' method")
         return graph_html
 
+    def get_no_spend_scatter_views_by_correlation(
+        self, df_records: pd.DataFrame
+    ) -> list[str]:
+        """相関係数の絶対値が大きい順に散布図の指標を返す。"""
+        views = [
+            "no_spend_days",
+            "previous_month_income",
+            "variable_spend_days",
+            "average_variable_spend_per_day",
+        ]
+        if df_records.empty:
+            return views
+
+        df_graph = df_records.loc[
+            df_records["expense_type"].isin(
+                self.fixed_types + self.variable_types + self.all_income_types
+            )
+        ].copy()
+        df_graph["date"] = pd.to_datetime(df_graph["date"], errors="coerce")
+        df_graph["expense_amount"] = pd.to_numeric(
+            df_graph["expense_amount"], errors="coerce"
+        )
+        df_graph.dropna(subset=["date", "expense_amount"], inplace=True)
+        if df_graph.empty:
+            return views
+
+        df_graph["month"] = df_graph["date"].dt.to_period("M")
+        current_month = pd.Timestamp.today().to_period("M")
+        completed = df_graph.loc[df_graph["month"] < current_month]
+        expenses = completed.loc[
+            completed["expense_type"].isin(
+                self.fixed_types + self.variable_types
+            )
+        ]
+        variable_expenses = completed.loc[
+            completed["expense_type"].isin(self.variable_types)
+        ]
+        monthly = expenses.groupby("month")["expense_amount"].sum()
+        if monthly.empty:
+            return views
+
+        variable_spend_days = variable_expenses.groupby("month")[
+            "date"
+        ].nunique()
+        variable_amounts = variable_expenses.groupby("month")[
+            "expense_amount"
+        ].sum()
+        spend_days = expenses.groupby("month")["date"].nunique()
+        days_in_month = pd.PeriodIndex(spend_days.index).days_in_month
+        no_spend_days = pd.Series(
+            days_in_month - spend_days.to_numpy(),
+            index=spend_days.index,
+        ).reindex(monthly.index)
+        income = completed.loc[
+            completed["expense_type"].isin(self.all_income_types)
+        ]
+        monthly_income = income.groupby("month")["expense_amount"].sum()
+        previous_month_income = monthly_income.reindex(
+            monthly.index - 1
+        ).fillna(0)
+        variable_spend_days = variable_spend_days.reindex(
+            monthly.index, fill_value=0
+        )
+        average_monthly = monthly.loc[variable_spend_days > 0]
+        average_variable_spend = (
+            variable_amounts.reindex(average_monthly.index)
+            / variable_spend_days.loc[average_monthly.index]
+        )
+
+        series = {
+            "no_spend_days": (no_spend_days, monthly),
+            "previous_month_income": (previous_month_income, monthly),
+            "variable_spend_days": (variable_spend_days, monthly),
+            "average_variable_spend_per_day": (
+                average_variable_spend,
+                average_monthly,
+            ),
+        }
+        correlations: dict[str, float | None] = {}
+        for view, (x_values, y_values) in series.items():
+            x_data = np.asarray(x_values, dtype=float)
+            y_data = np.asarray(y_values, dtype=float)
+            correlation = None
+            if len(x_data) > 1 and np.ptp(x_data) > 0 and np.ptp(y_data) > 0:
+                value = float(np.corrcoef(x_data, y_data)[0, 1])
+                if np.isfinite(value):
+                    correlation = abs(value)
+            correlations[view] = correlation
+
+        return sorted(
+            views,
+            key=lambda view: (
+                correlations[view] is not None,
+                correlations[view] if correlations[view] is not None else -1,
+            ),
+            reverse=True,
+        )
+
     def generate_no_spend_scatter_chart(
         self,
         df_records: pd.DataFrame,

@@ -136,9 +136,7 @@ class TestRecurringExpenseDialog(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers["cache-control"], "no-store")
         self.assertIn("(変動費 ¥0/日)", response.text)
-        self.assertIn(
-            "前月の支出金額 : ¥0 (変動費 ¥0/日)", response.text
-        )
+        self.assertIn("前月の支出金額 : ¥0 (変動費 ¥0/日)", response.text)
         self.assertIn("この内容で登録しますか？", response.text)
         self.assertIn('id="no-spend-calendar"', response.text)
         self.assertIn('id="no-spend-previous"', response.text)
@@ -790,6 +788,58 @@ class TestAnnualFiscalSankeyChartRoute(unittest.TestCase):
             df_records,
             target_year="2024",
             theme="dark",
+            include_plotlyjs=False,
+        )
+
+
+class TestNoSpendScatterChartRoute(unittest.TestCase):
+    def test_default_view_matches_first_correlation_ordered_option(
+        self,
+    ) -> None:
+        df_records = pd.DataFrame(
+            {
+                "date": [pd.Timestamp("2026-04-01")],
+                "expense_type": ["食費"],
+                "expense_amount": [1000],
+            }
+        )
+        views = [
+            "previous_month_income",
+            "no_spend_days",
+            "variable_spend_days",
+            "average_variable_spend_per_day",
+        ]
+        graph_generator = Mock()
+        graph_generator.get_no_spend_scatter_views_by_correlation.return_value = (
+            views
+        )
+        graph_generator.generate_no_spend_scatter_chart.side_effect = (
+            lambda _records, view, **_kwargs: f"<div>{view}</div>"
+        )
+        server_tools = Mock(graph_generator=graph_generator)
+
+        with (
+            patch("expense.api.server.ServerTools", return_value=server_tools),
+            patch(
+                "expense.api.server.get_cached_records",
+                return_value=df_records,
+            ),
+            patch(
+                "expense.api.server.get_cached_graph",
+                side_effect=lambda *args: args[-1](),
+            ),
+        ):
+            response = TestClient(app).get("/api/no_spend_scatter_chart")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {"html": "<div>previous_month_income</div>", "views": views},
+        )
+        graph_generator.generate_no_spend_scatter_chart.assert_called_once_with(
+            df_records,
+            view=views[0],
+            theme="light",
             include_plotlyjs=False,
         )
 
