@@ -1731,10 +1731,6 @@ img.screenshot {
   background: var(--chart-skeleton-bg);
 }
 
-.loading[id$="-chart-container"] > .spinner {
-  display: none;
-}
-
 .loading[id$="-chart-container"]::before {
   position: absolute;
   inset: 16px;

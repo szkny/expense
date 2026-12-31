@@ -220,7 +220,6 @@ function showChartLoadingOverlay(container) {
   overlay.className = "chart-loading-overlay";
   overlay.setAttribute("role", "status");
   overlay.setAttribute("aria-label", "グラフを更新中");
-  overlay.innerHTML = '<div class="spinner"></div>';
   let showFrame = null;
   let removeTimer = null;
   let overlayTarget = null;
@@ -338,7 +337,7 @@ export async function fetchAndRenderChart(
   let loadingOverlay = null;
   if (!hasPreviousChart) {
     container.classList.add("loading");
-    container.innerHTML = '<div class="spinner"></div>';
+    container.innerHTML = "";
   } else if (showLoadingOverlay) {
     loadingOverlay = showChartLoadingOverlay(container);
     loadingOverlay.attach();
