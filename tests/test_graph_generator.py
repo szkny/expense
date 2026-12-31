@@ -425,6 +425,8 @@ class GraphGeneratorMonthlyExpenseVarianceTest(unittest.TestCase):
         self.assertEqual(figure.layout.xaxis.title.text, "")
         self.assertEqual(figure.layout.yaxis.title.text, "")
         self.assertTrue(figure.layout.xaxis.zeroline)
+        self.assertIn("-¥1,000", figure.layout.xaxis.ticktext)
+        self.assertIn("+¥1,000", figure.layout.xaxis.ticktext)
         self.assertEqual(figure.layout.yaxis.type, "category")
         self.assertEqual(figure.layout.yaxis.tickprefix, "")
         self.assertEqual(figure.layout.yaxis.tickformat, "")
@@ -530,6 +532,40 @@ class GraphGeneratorMonthlyExpenseVarianceTest(unittest.TestCase):
         self.assertIn("今月累計", trace.hovertemplate)
         self.assertIn("月末見込み", trace.hovertemplate)
         self.assertEqual(graph_html, "<div>chart</div>")
+
+    def test_formats_large_axis_ticks_with_signed_man_units(self) -> None:
+        current_month = pd.Timestamp.today().to_period("M")
+        target_month = current_month - 1
+        baseline_month = target_month - 1
+        records = pd.DataFrame(
+            {
+                "date": [
+                    baseline_month.start_time,
+                    target_month.start_time,
+                ],
+                "expense_type": ["食費", "食費"],
+                "expense_amount": [10_000, 210_000],
+            }
+        )
+        figures: list[go.Figure] = []
+
+        def render_figure(
+            figure: go.Figure, *_args: Any, **_kwargs: Any
+        ) -> str:
+            figures.append(figure)
+            return "<div>chart</div>"
+
+        with patch.object(
+            self.generator, "_figure_to_html", side_effect=render_figure
+        ):
+            self.generator.generate_monthly_expense_variance_chart(
+                records,
+                target_month=target_month.strftime("%Y-%m"),
+                include_plotlyjs=False,
+            )
+
+        self.assertIn("-¥10万", figures[0].layout.xaxis.ticktext)
+        self.assertIn("+¥10万", figures[0].layout.xaxis.ticktext)
 
 
 class GraphGeneratorYAxisTicksTest(unittest.TestCase):

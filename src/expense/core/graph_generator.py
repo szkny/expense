@@ -1684,6 +1684,21 @@ class GraphGenerator(Base):
             if is_current_month
             else "<br>対象月: ¥%{customdata[2]:,.0f}"
         )
+        axis_limit = max(max(map(abs, differences)) * 1.15, 1)
+        tick_step = self._calculate_tick_step(-axis_limit, axis_limit)
+        tick_count = int(axis_limit / tick_step)
+        x_tickvals = [
+            value * tick_step for value in range(-tick_count, tick_count + 1)
+        ]
+        x_ticktext = []
+        for value in x_tickvals:
+            if abs(value) < 10_000:
+                label = self._format_tick_label(value, 1, "")
+            elif abs(value) < 100_000_000:
+                label = self._format_tick_label(value, 10_000, "万")
+            else:
+                label = self._format_tick_label(value, 100_000_000, "億")
+            x_ticktext.append(f"+{label}" if value > 0 else label)
 
         fig = go.Figure(
             go.Bar(
@@ -1721,12 +1736,9 @@ class GraphGenerator(Base):
             showlegend=False,
             xaxis=dict(
                 fixedrange=True,
-                range=[
-                    -max(max(map(abs, differences)) * 1.15, 1),
-                    max(max(map(abs, differences)) * 1.15, 1),
-                ],
-                tickprefix="¥",
-                tickformat=",",
+                range=[-axis_limit, axis_limit],
+                tickvals=x_tickvals,
+                ticktext=x_ticktext,
                 zeroline=True,
                 zerolinewidth=2,
                 zerolinecolor="#9ca3af",
