@@ -1725,7 +1725,7 @@ img.screenshot {
   --chart-skeleton-grid: #e5e7eb;
   position: relative;
   display: block;
-  min-height: 180px;
+  min-height: 500px;
   overflow: hidden;
   border-radius: 18px;
   background: var(--chart-skeleton-bg);
