@@ -4,6 +4,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import pandas as pd
@@ -639,7 +640,8 @@ class TestAssetAdviceChatEndpoint(unittest.TestCase):
         with patch(
             "expense.api.server.stream_asset_advice_chat_reply"
         ) as get_reply:
-            for role in ("system", []):
+            roles: list[Any] = ["system", []]
+            for role in roles:
                 with self.subTest(role=role):
                     response = TestClient(server.app).post(
                         "/api/asset_advice/chat",

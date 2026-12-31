@@ -3,7 +3,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
-from typing import TextIO
+from typing import Any, TextIO, cast
 from unittest.mock import Mock
 
 from expense.core.sync_worker import SheetsSyncRouter, SheetsSyncWorker
@@ -126,10 +126,11 @@ class TestSheetsSyncWorker(unittest.IsolatedAsyncioTestCase):
                 recover_interrupted_sync_events=Mock(return_value=0),
             )
             claimed = threading.Event()
-            store.claim_next_sync_event.side_effect = lambda: (
-                claimed.set(),
-                None,
-            )[1]
+
+            def claim_next_event() -> None:
+                claimed.set()
+
+            store.claim_next_sync_event.side_effect = claim_next_event
             waiting_worker = SheetsSyncWorker(store, Mock(), poll_interval=0.01)
             task = asyncio.create_task(waiting_worker.run())
             await asyncio.sleep(0.03)
@@ -189,7 +190,7 @@ class TestSheetsSyncWorker(unittest.IsolatedAsyncioTestCase):
                 attempts += 1
                 if attempts == 1:
                     raise OSError("temporary lock file error")
-                lock_file = acquire_lock()
+                lock_file = cast(TextIO | None, acquire_lock())
                 acquired.set()
                 return lock_file
 
@@ -250,7 +251,7 @@ class TestSheetsSyncRouter(unittest.TestCase):
             "CF (2026年度)": new_book,
         }
         router = SheetsSyncRouter(handlers.__getitem__)
-        event = {
+        event: dict[str, Any] = {
             "event_id": "edit-1",
             "operation": "edit",
             "payload": {

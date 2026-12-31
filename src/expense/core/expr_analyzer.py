@@ -1,10 +1,11 @@
-import re
 import ast
 import copy
+import re
+from typing import cast
 
 
 # 安全に括弧内の単純な足し算/引き算だけ評価する関数
-def safe_eval_add_sub(node):
+def safe_eval_add_sub(node: ast.AST) -> int:
     if isinstance(node, ast.Expression):
         return safe_eval_add_sub(node.body)
     if isinstance(node, ast.Constant):
@@ -21,15 +22,17 @@ def safe_eval_add_sub(node):
 
 
 # 括弧内の「足し算／引き算だけ」のものを評価してプレースホルダに置き換える
-def replace_parenthetical_additions(expr):
-    placeholders = {}
+def replace_parenthetical_additions(
+    expr: str,
+) -> tuple[str, dict[str, int]]:
+    placeholders: dict[str, int] = {}
     counter = 0
 
     # innermost の括弧から繰り返し処理
     while True:
         changed = False
 
-        def repl(m):
+        def repl(m: re.Match[str]) -> str:
             nonlocal counter, changed
             inner = m.group(0)[1:-1]  # 括弧を除いた中身
             # '*' や '/' が含まれていたら評価しない（掛け算などがある場合はそのまま）
@@ -58,10 +61,11 @@ def replace_parenthetical_additions(expr):
 
 # プレースホルダ Name -> Constant(value) に置換（置換した Constant に _is_paren 属性を付ける）
 class PlaceholderReplacer(ast.NodeTransformer):
-    def __init__(self, mapping):
+    def __init__(self, mapping: dict[str, int]) -> None:
+        super().__init__()
         self.mapping = mapping
 
-    def visit_Name(self, node):
+    def visit_Name(self, node: ast.Name) -> ast.AST:
         if node.id in self.mapping:
             new = ast.copy_location(ast.Constant(self.mapping[node.id]), node)
             # どの定数が「元々括弧だった」かを示すフラグ
@@ -74,10 +78,10 @@ class PlaceholderReplacer(ast.NodeTransformer):
 class MulExpander(ast.NodeTransformer):
     MAX_REPEAT = 500  # 安全のための上限（必要なら調整してください）
 
-    def visit_BinOp(self, node):
+    def visit_BinOp(self, node: ast.BinOp) -> ast.AST | None:
         # 先に子ノードを処理
-        node.left = self.visit(node.left)
-        node.right = self.visit(node.right)
+        node.left = cast(ast.expr, self.visit(node.left))
+        node.right = cast(ast.expr, self.visit(node.right))
 
         if isinstance(node.op, ast.Mult):
             left = node.left

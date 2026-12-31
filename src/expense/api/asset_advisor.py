@@ -7,7 +7,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, cast
 
 from markdown_it import MarkdownIt
 
@@ -59,7 +59,7 @@ class AssetAdviceRequestError(Exception):
 
 def render_asset_advice(markdown: str) -> str:
     """Render Markdown with raw HTML and images disabled."""
-    return _ADVICE_MARKDOWN.render(markdown)
+    return cast(str, _ADVICE_MARKDOWN.render(markdown))
 
 
 def _to_json_value(value: Any) -> Any:

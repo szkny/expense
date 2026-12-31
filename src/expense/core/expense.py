@@ -23,11 +23,20 @@ log: logging.Logger = logging.getLogger("expense")
 def get_local_only_expense_types(config: dict[str, Any]) -> list[str]:
     """Google Sheets未対応の収入タイプを設定から取得する。"""
     expense_types = config.get("expense", {}).get("expense_types", {})
-    return (
-        expense_types.get("irregular_income", [])
-        + expense_types.get("investment_income", [])
-        + expense_types.get("capital_gain", [])
-    )
+    if not isinstance(expense_types, dict):
+        return []
+    local_only_types: list[str] = []
+    for category in (
+        "irregular_income",
+        "investment_income",
+        "capital_gain",
+    ):
+        category_types = expense_types.get(category, [])
+        if isinstance(category_types, list):
+            local_only_types.extend(
+                item for item in category_types if isinstance(item, str)
+            )
+    return local_only_types
 
 
 def get_fiscal_year() -> int:

@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 from pywebpush import WebPushException, webpush
 from py_vapid import Vapid
 from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 
 from .base import Base
 
@@ -65,7 +66,10 @@ class NotificationManager(Base):
                 public_key = serialization.load_pem_public_key(
                     value.encode("ascii")
                 )
-                if public_key.curve.name != "secp256r1":
+                if (
+                    not isinstance(public_key, ec.EllipticCurvePublicKey)
+                    or public_key.curve.name != "secp256r1"
+                ):
                     raise ValueError
                 raw_key = public_key.public_bytes(
                     serialization.Encoding.X962,

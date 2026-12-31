@@ -1,4 +1,5 @@
 import unittest
+from typing import Any
 from unittest.mock import Mock, patch
 
 from expense.core.gspread_wrapper import GspreadHandler
@@ -280,7 +281,7 @@ class TestIdempotentExpenseSync(unittest.TestCase):
                 value="食費: 昼食, 交通費: 電車",
             ),
         ]
-        changes = {}
+        changes: dict[tuple[int, str], tuple[Any, str]] = {}
 
         self.handler._apply_memo_delete("B", "交通費", "電車", changes)
 

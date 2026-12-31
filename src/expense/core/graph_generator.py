@@ -4,7 +4,7 @@ import logging
 import numpy as np
 import pandas as pd
 import datetime as dt
-from typing import Any
+from typing import Any, cast
 
 import plotly.io as pio
 from plotly import express as px
@@ -101,11 +101,12 @@ class GraphGenerator(Base):
                 pd.date_range(history["date"].min(), end_date), fill_value=0
             )
         )
-        age_days = (end_date - daily.index).days.to_numpy()
+        daily_dates = pd.DatetimeIndex(daily.index)
+        age_days = (daily_dates - end_date).days.to_numpy() * -1
         weights = np.exp(-np.log(2) * age_days / cls._FORECAST_HALF_LIFE_DAYS)
-        return tuple(
-            float(np.average(daily[column], weights=weights))
-            for column in ["income", "expense"]
+        return (
+            float(np.average(daily["income"], weights=weights)),
+            float(np.average(daily["expense"], weights=weights)),
         )
 
     @classmethod
@@ -123,12 +124,12 @@ class GraphGenerator(Base):
         completed = monthly.loc[monthly.index < current_month]
         if completed.empty:
             completed = monthly
-        month_starts = completed.index.to_timestamp()
-        age_days = (end_date - month_starts).days.to_numpy()
+        month_starts = pd.PeriodIndex(completed.index).to_timestamp()
+        age_days = (month_starts - end_date).days.to_numpy() * -1
         weights = np.exp(-np.log(2) * age_days / cls._FORECAST_HALF_LIFE_DAYS)
-        return tuple(
-            float(np.average(completed[column], weights=weights))
-            for column in ["income", "expense"]
+        return (
+            float(np.average(completed["income"], weights=weights)),
+            float(np.average(completed["expense"], weights=weights)),
         )
 
     @classmethod
@@ -1047,9 +1048,9 @@ class GraphGenerator(Base):
         df_income["month"] = pd.to_datetime(df_income["month"], format="%Y-%m")
         income_hover_summary = self._create_income_hover_summary(df_income)
         df_income = (
-            df_income.groupby("month", as_index=False)["expense_amount"]
+            df_income.groupby("month")["expense_amount"]
             .sum()
-            .rename(columns={"expense_amount": "income_amount"})
+            .reset_index(name="income_amount")
         )
         df_income["income_hover_summary"] = df_income["month"].map(
             income_hover_summary
@@ -1060,9 +1061,9 @@ class GraphGenerator(Base):
 
         # 支出を月ごとに集計
         df_expense = (
-            df_graph.groupby("month", as_index=False)["expense_amount"]
+            df_graph.groupby("month")["expense_amount"]
             .sum()
-            .rename(columns={"expense_amount": "expense_amount"})
+            .reset_index(name="expense_amount")
         )
 
         # CF = 収入 - 支出
@@ -1094,7 +1095,7 @@ class GraphGenerator(Base):
             axis=1,
         )
 
-        ymax = 0
+        ymax = 0.0
         if not df_graph.empty:
             ymax = df_graph.groupby("month")["expense_amount"].sum().max()
         if not df_income.empty:
@@ -1402,7 +1403,7 @@ class GraphGenerator(Base):
         if view == "no_spend_days":
             spend_days = expenses.groupby("month")["date"].nunique()
             monthly["no_spend_days"] = [
-                month.days_in_month - count
+                cast(pd.Period, month).days_in_month - count
                 for month, count in spend_days.items()
             ]
             x_values = monthly["no_spend_days"]
@@ -2047,7 +2048,7 @@ class GraphGenerator(Base):
             income_source_index = len(source_labels)
             source_labels.append(format_node_label("収入", income))
         target_labels = [
-            format_node_label(expense_type, float(amount))
+            format_node_label(str(expense_type), float(amount))
             for expense_type, amount in expenses.items()
         ]
         sources: list[int] = []
@@ -2276,16 +2277,17 @@ class GraphGenerator(Base):
         )
         # 月による季節変動は使わず、直近ほど重くした日番号ごとの
         # 典型的な1か月を作る。
-        age_days = (actual_end - history_daily.index).days.to_numpy()
+        history_dates = pd.DatetimeIndex(history_daily.index)
+        age_days = (history_dates - actual_end).days.to_numpy() * -1
         pattern_weights = np.exp(
             -np.log(2) * age_days / self._FORECAST_HALF_LIFE_DAYS
         )
         weighted_values = history_daily[["income", "expense"]].mul(
             pattern_weights, axis=0
         )
-        pattern_days = history_daily.index.day
+        pattern_days = history_dates.day
         weight_totals = (
-            pd.Series(pattern_weights, index=history_daily.index)
+            pd.Series(pattern_weights, index=history_dates)
             .groupby(pattern_days)
             .sum()
         )
@@ -2307,7 +2309,7 @@ class GraphGenerator(Base):
         pattern_index = forecast_dates.day
         actual_month = actual_end.to_period("M")
         actual_month_totals = history_daily.loc[
-            history_daily.index.to_period("M") == actual_month,
+            history_dates.to_period("M") == actual_month,
             ["income", "expense"],
         ].sum()
         monthly_totals = {"income": monthly_income, "expense": monthly_expense}
@@ -3189,7 +3191,7 @@ class GraphGenerator(Base):
                     for d in df_graph["date"]
                 ]
             )
-            y_data = df_graph["valuation"].values
+            y_data = np.asarray(df_graph["valuation"], dtype=float)
             norm_factor = 3600 * 24 * 365 / 12
             x_data_normalized = x_data / norm_factor
             sigma = np.ones_like(y_data, dtype=float)

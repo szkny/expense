@@ -1,17 +1,20 @@
+from collections.abc import Sequence
+
 import numpy as np
+import numpy.typing as npt
 from scipy.optimize import curve_fit
 
 
 class FittingModel:
-    def __init__(self):
-        self.params = np.array([])
+    def __init__(self) -> None:
+        self.params: npt.NDArray[np.float64] = np.array([], dtype=float)
 
     def fit(
         self,
-        x_data: np.array,
-        y_data: np.array,
-        sigma: list | None = None,
-    ):
+        x_data: npt.ArrayLike,
+        y_data: npt.ArrayLike,
+        sigma: Sequence[float] | npt.NDArray[np.float64] | None = None,
+    ) -> None:
         self.params, _ = curve_fit(
             self._fitting_func,
             x_data,
@@ -21,7 +24,7 @@ class FittingModel:
             sigma=sigma,
         )
 
-    def predict(self, x_fit: np.array):
+    def predict(self, x_fit: npt.ArrayLike) -> npt.NDArray[np.float64]:
         y_fit = self._fitting_func(x_fit, *self.params)
         return y_fit
 
@@ -33,19 +36,24 @@ class FittingModel:
             f"<br>  (年換算利回り {self.params[1]*100*12:+.2f}%)"
         )
 
-    def _fitting_func(self, x: np.array, *params) -> np.ndarray:
+    def _fitting_func(
+        self, x: npt.ArrayLike, *params: float
+    ) -> npt.NDArray[np.float64]:
         return self._fitting_func2(x, *params)
 
     def _fitting_func1(
-        self, x: np.array, a: float, b: float, c: float = 0
-    ) -> np.ndarray:
+        self, x: npt.ArrayLike, a: float, b: float, c: float = 0
+    ) -> npt.NDArray[np.float64]:
         """
         指数近似のフィッティング関数
           近似式 y = a (b) ^x + c
         """
-        return a * ((1 + b) ** x) + c
+        x_values = np.asarray(x, dtype=float)
+        return np.asarray(a * ((1 + b) ** x_values) + c, dtype=float)
 
-    def _fitting_func2(self, x: np.array, a: float, b: float) -> np.ndarray:
+    def _fitting_func2(
+        self, x: npt.ArrayLike, a: float, b: float
+    ) -> npt.NDArray[np.float64]:
         """
         指数近似のフィッティング関数
           近似式 y = Σ_k^x a (1 + b) ^k
@@ -53,4 +61,5 @@ class FittingModel:
         a: 毎月積立投資額
         b: 月利
         """
-        return a * ((1 + b) ** x - 1) / b
+        x_values = np.asarray(x, dtype=float)
+        return np.asarray(a * ((1 + b) ** x_values - 1) / b, dtype=float)

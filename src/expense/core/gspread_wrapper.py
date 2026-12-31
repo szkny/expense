@@ -1125,7 +1125,7 @@ class GspreadHandler(Base):
             sheet = self.workbook.worksheet(sheet_name)
             cells = sheet.get(cell_range)
             df = pd.DataFrame(cells)
-            df.columns = df.iloc[0]
+            df.columns = pd.Index(df.iloc[0].astype(str))
             df.columns.name = None
             df.set_index("日付", inplace=True)
             df = df.iloc[1:, 1:]

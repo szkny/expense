@@ -124,7 +124,7 @@ class ServerTools(Base):
         インスタント登録用のアイテムを生成
         """
         log.info("start 'generate_items' method")
-        items = []
+        items: list[str] = []
         try:
             favorite_expenses = self.expense_handler.get_favorite_expenses()
         except Exception:
@@ -156,7 +156,7 @@ class ServerTools(Base):
             {"icon": self.icons.get("frequent"), "items": frequent_expenses},
             {"icon": self.icons.get("recent"), "items": recent_expenses},
         ]
-        instant_items = []
+        instant_items: list[str] = []
         for item_data in item_list:
             icon: str = item_data.get("icon", "")
             for i in item_data.get("items", []):

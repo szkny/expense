@@ -1499,7 +1499,9 @@ class GraphGeneratorIncomeHoverTest(unittest.TestCase):
         )
 
         summary = GraphGenerator._create_income_hover_summary(df_income)
-        mapped_summary = pd.Series(pd.to_datetime(["2026-01-01"])).map(summary)
+        mapped_summary: pd.Series[Any] = pd.Series(
+            pd.to_datetime(["2026-01-01"])
+        ).map(summary)
 
         self.assertEqual(
             summary.iloc[0],

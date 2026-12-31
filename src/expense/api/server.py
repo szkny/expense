@@ -80,7 +80,7 @@ class _LazyGspreadHandler:
 
     def get_spreadsheet_url(self) -> str:
         try:
-            return self._get_handler().get_spreadsheet_url()
+            return cast(str, self._get_handler().get_spreadsheet_url())
         except Exception:
             log.exception("Google Sheets is unavailable.")
             return ""
@@ -183,9 +183,10 @@ def _is_record_cache_valid() -> bool:
     if not _df_cache_record:
         return False
     now = dt.datetime.now()
-    cache_life_time = (
-        now - _df_cache_record.get("timestamp", now)
-    ).total_seconds()
+    timestamp = _df_cache_record.get("timestamp", now)
+    if not isinstance(timestamp, dt.datetime):
+        return False
+    cache_life_time = (now - timestamp).total_seconds()
     return cache_life_time < _RECORD_CACHE_TTL
 
 
@@ -312,7 +313,7 @@ def _get_asset_cache_dataframes() -> (
                 ],
                 ignore_index=True,
             )
-    df_stock.index = range(1, len(df_stock) + 1)
+    df_stock.index = pd.RangeIndex(1, len(df_stock) + 1)
     return df_summary, df_items, df_records, df_stock
 
 
@@ -326,7 +327,7 @@ def get_cached_asset_history_records(
         "df" in _df_cache_asset_history
         and (now - timestamp).total_seconds() < _ASSET_HISTORY_CACHE_TTL
     ):
-        return _df_cache_asset_history["df"]
+        return cast(pd.DataFrame, _df_cache_asset_history["df"])
     with _df_cache_asset_table_lock:
         now = dt.datetime.now()
         timestamp = _df_cache_asset_history.get("timestamp", now)
@@ -338,15 +339,17 @@ def get_cached_asset_history_records(
                 asset_manager.get_daily_asset_history_data()
             )
             _df_cache_asset_history["timestamp"] = now
-        return _df_cache_asset_history["df"]
+        return cast(pd.DataFrame, _df_cache_asset_history["df"])
 
 
 @app.middleware("http")
-async def no_cache_middleware(request: Request, call_next: Callable):
+async def no_cache_middleware(
+    request: Request, call_next: Callable[..., Any]
+) -> Response:
     """
     /static/のキャッシュを無効化
     """
-    response: Response = await call_next(request)
+    response = cast(Response, await call_next(request))
     if (
         request.url.path.startswith("/static/")
         or request.url.path == "/service-worker.js"
@@ -380,7 +383,7 @@ async def manifest() -> FileResponse:
 
 @lru_cache(maxsize=1)
 def _get_plotlyjs_bundle() -> str:
-    return get_plotlyjs()
+    return cast(str, get_plotlyjs())
 
 
 @app.get("/plotly.js")
@@ -1673,15 +1676,18 @@ def get_asset_monthly_history_chart(
     df_records = get_cached_asset_history_records(asset_manager)
     if df_records.empty:
         df_records = df_monthly
-    _df_add = pd.DataFrame()
-    _df_add.loc[0, "date"] = dt.date.today()
-    _df_add.loc[0, "invest_amount"] = df_records["invest_amount"].iloc[-1]
-    _df_add.loc[0, "valuation"] = df_items["valuation"].sum()
-    _df_add.loc[0, "profit"] = (
-        _df_add.loc[0, "valuation"] - _df_add.loc[0, "invest_amount"]
-    )
-    _df_add.loc[0, "roi"] = (
-        _df_add.loc[0, "profit"] / _df_add.loc[0, "invest_amount"] * 100
+    invest_amount = float(df_records["invest_amount"].iloc[-1])
+    valuation = float(df_items["valuation"].sum())
+    profit = valuation - invest_amount
+    roi = float(pd.Series([profit]).div(invest_amount).iloc[0] * 100)
+    _df_add = pd.DataFrame(
+        {
+            "date": [dt.date.today()],
+            "invest_amount": [invest_amount],
+            "valuation": [valuation],
+            "profit": [profit],
+            "roi": [roi],
+        }
     )
     df_records = pd.concat([df_records, _df_add])
     df_records.index = pd.Index(range(len(df_records)))
@@ -1720,12 +1726,15 @@ def get_asset_profit_history_chart(request: Request) -> HTMLResponse:
     df_records = get_cached_asset_history_records(asset_manager)
     if df_records.empty:
         df_records = df_monthly
-    _df_add = pd.DataFrame()
-    _df_add.loc[0, "date"] = dt.date.today()
-    _df_add.loc[0, "invest_amount"] = df_records["invest_amount"].iloc[-1]
-    _df_add.loc[0, "valuation"] = df_items["valuation"].sum()
-    _df_add.loc[0, "profit"] = (
-        _df_add.loc[0, "valuation"] - _df_add.loc[0, "invest_amount"]
+    invest_amount = float(df_records["invest_amount"].iloc[-1])
+    valuation = float(df_items["valuation"].sum())
+    _df_add = pd.DataFrame(
+        {
+            "date": [dt.date.today()],
+            "invest_amount": [invest_amount],
+            "valuation": [valuation],
+            "profit": [valuation - invest_amount],
+        }
     )
     df_records = pd.concat([df_records, _df_add])
     df_records.index = pd.Index(range(len(df_records)))
@@ -1755,12 +1764,15 @@ def get_asset_drawdown_history_chart(request: Request) -> HTMLResponse:
     if df_records.empty:
         log.info("No asset history data for drawdown graph.")
         return HTMLResponse(content="")
-    _df_add = pd.DataFrame()
-    _df_add.loc[0, "date"] = dt.date.today()
-    _df_add.loc[0, "invest_amount"] = df_records["invest_amount"].iloc[-1]
-    _df_add.loc[0, "valuation"] = df_items["valuation"].sum()
-    _df_add.loc[0, "profit"] = (
-        _df_add.loc[0, "valuation"] - _df_add.loc[0, "invest_amount"]
+    invest_amount = float(df_records["invest_amount"].iloc[-1])
+    valuation = float(df_items["valuation"].sum())
+    _df_add = pd.DataFrame(
+        {
+            "date": [dt.date.today()],
+            "invest_amount": [invest_amount],
+            "valuation": [valuation],
+            "profit": [valuation - invest_amount],
+        }
     )
     df_records = pd.concat([df_records, _df_add], ignore_index=True)
     graph_html = get_cached_graph(
@@ -1864,7 +1876,10 @@ def _get_duplicate_ocr_result(
     log.info("OCR data already exists, skipping registration.")
     expense_date = latest_ocr_data.get("expense_date")
     expense_type = latest_ocr_data.get("expense_type")
-    expense_amount = int(latest_ocr_data.get("expense_amount"))
+    expense_amount_value = latest_ocr_data.get("expense_amount")
+    if not isinstance(expense_amount_value, (str, int, float)):
+        return None
+    expense_amount = int(expense_amount_value)
     expense_memo = latest_ocr_data.get("expense_memo", "")
     msg = "🚫 OCRデータは登録済のためスキップされました。"
     info = (
@@ -1884,7 +1899,10 @@ def _register_ocr_result(
     ocr_data: dict[str, Any], server_tools: ServerTools
 ) -> tuple[str, str]:
     expense_type = ocr_data.get("expense_type")
-    expense_amount = int(ocr_data.get("expense_amount"))
+    expense_amount_value = ocr_data.get("expense_amount")
+    if not isinstance(expense_amount_value, (str, int, float)):
+        raise ValueError("OCR expense amount must be numeric.")
+    expense_amount = int(expense_amount_value)
     expense_memo = ocr_data.get("expense_memo", "")
     expense_date = ocr_data.get("expense_date", "")
     try:
