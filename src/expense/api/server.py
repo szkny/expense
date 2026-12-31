@@ -1425,6 +1425,43 @@ def get_no_spend_scatter_chart(
     return JSONResponse(content={"html": graph_html, "views": views})
 
 
+@app.get("/api/monthly_expense_variance_chart", response_class=JSONResponse)
+def get_monthly_expense_variance_chart(
+    request: Request, month: str | None = None
+) -> JSONResponse:
+    log.info("start 'get_monthly_expense_variance_chart' method")
+    if month is not None:
+        try:
+            target_month = pd.Period(month, freq="M")
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=422, detail="Invalid month"
+            ) from exc
+        if target_month.strftime(
+            "%Y-%m"
+        ) != month or target_month > pd.Timestamp.today().to_period("M"):
+            raise HTTPException(status_code=422, detail="Invalid month")
+
+    server_tools = ServerTools(app, gspread_handler)
+    df_records = get_cached_records(server_tools)
+    theme = request.cookies.get("theme", "light")
+    graph_html, available_months = get_cached_graph(
+        _df_cache_record,
+        _df_cache_record_lock,
+        ("monthly_expense_variance", theme, month or ""),
+        lambda: server_tools.graph_generator.generate_monthly_expense_variance_chart(
+            df_records,
+            target_month=month,
+            theme=theme,
+            include_plotlyjs=False,
+        ),
+    )
+    log.info("end 'get_monthly_expense_variance_chart' method")
+    return JSONResponse(
+        content={"html": graph_html, "months": available_months}
+    )
+
+
 @app.get("/api/annual_fiscal_report_chart", response_class=JSONResponse)
 def get_annual_fiscal_report_chart(
     request: Request, year: str | None = None

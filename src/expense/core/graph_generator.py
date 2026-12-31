@@ -1556,6 +1556,196 @@ class GraphGenerator(Base):
         log.info("end 'generate_no_spend_scatter_chart' method")
         return graph_html
 
+    def generate_monthly_expense_variance_chart(
+        self,
+        df_records: pd.DataFrame,
+        target_month: str | None = None,
+        theme: str = "light",
+        include_plotlyjs: bool | str = True,
+    ) -> tuple[str, list[str]]:
+        """選択月（当月は月末見込み）の費目別支出を月平均と比較する。"""
+        log.info("start 'generate_monthly_expense_variance_chart' method")
+        expense_types = list(
+            dict.fromkeys(self.fixed_types + self.variable_types)
+        )
+        if df_records.empty or not expense_types:
+            return "", []
+
+        df_expenses = df_records.loc[
+            df_records["expense_type"].isin(expense_types)
+        ].copy()
+        df_expenses["date"] = pd.to_datetime(
+            df_expenses["date"], errors="coerce"
+        )
+        df_expenses["expense_amount"] = pd.to_numeric(
+            df_expenses["expense_amount"], errors="coerce"
+        )
+        df_expenses.dropna(subset=["date", "expense_amount"], inplace=True)
+        if df_expenses.empty:
+            return "", []
+
+        today = pd.Timestamp.today().normalize()
+        current_month = today.to_period("M")
+        df_expenses["month"] = df_expenses["date"].dt.to_period("M")
+        completed = df_expenses.loc[df_expenses["month"] < current_month]
+        if completed.empty:
+            return "", []
+
+        monthly = completed.pivot_table(
+            index="month",
+            columns="expense_type",
+            values="expense_amount",
+            aggfunc="sum",
+            fill_value=0,
+        ).reindex(columns=expense_types, fill_value=0)
+        first_month = completed["month"].min()
+        last_complete_month = current_month - 1
+        if last_complete_month.ordinal - first_month.ordinal < 1:
+            return "", []
+
+        available_months = [current_month.strftime("%Y-%m")] + [
+            month.strftime("%Y-%m")
+            for month in reversed(
+                list(
+                    pd.period_range(
+                        first_month + 1, last_complete_month, freq="M"
+                    )
+                )
+            )
+        ]
+        selected_month = (
+            target_month
+            if target_month in available_months
+            else (available_months[0])
+        )
+        target_period = pd.Period(selected_month, freq="M")
+        baseline_start = max(first_month, target_period - 12)
+        baseline_periods = pd.period_range(
+            baseline_start, target_period - 1, freq="M"
+        )
+        baseline_month_count = len(baseline_periods)
+        baseline = monthly.reindex(baseline_periods, fill_value=0).mean()
+        is_current_month = target_period == current_month
+        if is_current_month:
+            current_expenses = df_expenses.loc[
+                (df_expenses["month"] == current_month)
+                & (df_expenses["date"] < today + pd.Timedelta(days=1))
+            ]
+            actual = (
+                current_expenses.groupby("expense_type")["expense_amount"]
+                .sum()
+                .reindex(expense_types, fill_value=0)
+            )
+            comparison = actual * current_month.days_in_month / today.day
+        else:
+            actual = monthly.reindex([target_period], fill_value=0).iloc[0]
+            comparison = actual
+        difference = comparison - baseline
+        visible_types = [
+            expense_type
+            for expense_type in expense_types
+            if comparison[expense_type] != 0 or baseline[expense_type] != 0
+        ]
+        if not visible_types:
+            return "", available_months
+
+        visible_types.sort(
+            key=lambda expense_type: abs(difference[expense_type]),
+            reverse=True,
+        )
+        differences = [
+            float(difference[expense_type]) for expense_type in visible_types
+        ]
+        baselines = [
+            float(baseline[expense_type]) for expense_type in visible_types
+        ]
+        actuals = [
+            float(actual[expense_type]) for expense_type in visible_types
+        ]
+        comparison_amounts = [
+            float(comparison[expense_type]) for expense_type in visible_types
+        ]
+        formatted_differences = [
+            f"-¥{abs(amount):,.0f}" if amount < 0 else f"¥{amount:,.0f}"
+            for amount in differences
+        ]
+        increase_color = "#e07a5f" if theme != "dark" else "#ff9b7d"
+        decrease_color = "#6699ee" if theme != "dark" else "#8ab4f8"
+        colors = [
+            increase_color if amount > 0 else decrease_color
+            for amount in differences
+        ]
+        target_label = f"{target_period.year}年{target_period.month}月"
+        baseline_end = target_period - 1
+
+        hover_target_amount = (
+            "<br>月末見込み: ¥%{customdata[2]:,.0f}"
+            "<br>今月累計: ¥%{customdata[1]:,.0f}"
+            if is_current_month
+            else "<br>対象月: ¥%{customdata[2]:,.0f}"
+        )
+
+        fig = go.Figure(
+            go.Bar(
+                x=differences,
+                y=visible_types,
+                orientation="h",
+                marker_color=colors,
+                customdata=list(
+                    zip(
+                        baselines,
+                        actuals,
+                        comparison_amounts,
+                        formatted_differences,
+                    )
+                ),
+                hovertemplate=(
+                    "%{y}<br>平均との差: %{customdata[3]}"
+                    f"<br>直前{baseline_month_count}か月平均: "
+                    "¥%{customdata[0]:,.0f}"
+                    f"{hover_target_amount}<extra></extra>"
+                ),
+            )
+        )
+        self._update_layout(fig, theme)
+        fig.update_layout(
+            title_text=(
+                f"費目別支出の平均との差（{target_label}）"
+                f"<br><sup>直前{baseline_month_count}か月平均"
+                f"（{baseline_start.year}年{baseline_start.month}月〜"
+                f"{baseline_end.year}年{baseline_end.month}月）との差</sup>"
+            ),
+            height=max(460, min(940, len(visible_types) * 36 + 160)),
+            margin=dict(l=10, r=10, t=90, b=0),
+            title_y=0.95,
+            showlegend=False,
+            xaxis=dict(
+                fixedrange=True,
+                range=[
+                    -max(max(map(abs, differences)) * 1.15, 1),
+                    max(max(map(abs, differences)) * 1.15, 1),
+                ],
+                tickprefix="¥",
+                tickformat=",",
+                zeroline=True,
+                zerolinewidth=2,
+                zerolinecolor="#9ca3af",
+            ),
+            yaxis=dict(
+                type="category",
+                fixedrange=True,
+                tickprefix="",
+                tickformat="",
+                categoryorder="array",
+                categoryarray=list(reversed(visible_types)),
+            ),
+        )
+        graph_html = self._figure_to_html(
+            fig, include_plotlyjs, clear_hover_on_leave=True
+        )
+        log.info("end 'generate_monthly_expense_variance_chart' method")
+        return graph_html, available_months
+
     def generate_annual_fiscal_report_chart(
         self,
         df_records: pd.DataFrame,

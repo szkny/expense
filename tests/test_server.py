@@ -844,6 +844,60 @@ class TestNoSpendScatterChartRoute(unittest.TestCase):
         )
 
 
+class TestMonthlyExpenseVarianceChartRoute(unittest.TestCase):
+    def test_returns_chart_and_available_months(self) -> None:
+        target_month = pd.Timestamp.today().to_period("M").strftime("%Y-%m")
+        df_records = pd.DataFrame(
+            {
+                "date": [pd.Timestamp("2025-01-01")],
+                "expense_type": ["食費"],
+                "expense_amount": [1000],
+            }
+        )
+        graph_generator = Mock()
+        graph_generator.generate_monthly_expense_variance_chart.return_value = (
+            "<div>variance</div>",
+            [target_month],
+        )
+        server_tools = Mock(graph_generator=graph_generator)
+
+        with (
+            patch("expense.api.server.ServerTools", return_value=server_tools),
+            patch(
+                "expense.api.server.get_cached_records",
+                return_value=df_records,
+            ),
+            patch(
+                "expense.api.server.get_cached_graph",
+                side_effect=lambda *args: args[-1](),
+            ),
+        ):
+            response = TestClient(app).get(
+                f"/api/monthly_expense_variance_chart?month={target_month}"
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {"html": "<div>variance</div>", "months": [target_month]},
+        )
+        graph_generator.generate_monthly_expense_variance_chart.assert_called_once_with(
+            df_records,
+            target_month=target_month,
+            theme="light",
+            include_plotlyjs=False,
+        )
+
+    def test_rejects_invalid_month(self) -> None:
+        with patch("expense.api.server.ServerTools") as server_tools:
+            response = TestClient(app).get(
+                "/api/monthly_expense_variance_chart?month=not-a-month"
+            )
+
+        self.assertEqual(response.status_code, 422)
+        server_tools.assert_not_called()
+
+
 class TestGraphRecordDataframe(unittest.TestCase):
     def test_does_not_fetch_unused_annual_sheet_data(self) -> None:
         server_tools = Mock()

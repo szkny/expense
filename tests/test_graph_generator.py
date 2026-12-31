@@ -346,6 +346,192 @@ class GraphGeneratorNoSpendScatterTest(unittest.TestCase):
                 self.assertEqual(graph_html, "<div>chart</div>")
 
 
+class GraphGeneratorMonthlyExpenseVarianceTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.generator = GraphGenerator.__new__(GraphGenerator)
+        self.generator.fixed_types = ["家賃"]
+        self.generator.variable_types = ["食費"]
+
+    def test_compares_selected_month_with_previous_twelve_month_average(
+        self,
+    ) -> None:
+        current_month = pd.Timestamp.today().to_period("M")
+        target_month = current_month - 1
+        records: list[dict[str, object]] = []
+        for offset in range(12, 0, -1):
+            month = target_month - offset
+            records.append(
+                {
+                    "date": month.start_time + pd.Timedelta(days=1),
+                    "expense_type": "家賃",
+                    "expense_amount": 5000,
+                }
+            )
+            if offset > 6:
+                records.append(
+                    {
+                        "date": month.start_time + pd.Timedelta(days=2),
+                        "expense_type": "食費",
+                        "expense_amount": 2000,
+                    }
+                )
+        records.extend(
+            [
+                {
+                    "date": target_month.start_time + pd.Timedelta(days=1),
+                    "expense_type": "家賃",
+                    "expense_amount": 4000,
+                },
+                {
+                    "date": target_month.start_time + pd.Timedelta(days=2),
+                    "expense_type": "食費",
+                    "expense_amount": 2500,
+                },
+            ]
+        )
+        figures: list[go.Figure] = []
+
+        def render_figure(
+            figure: go.Figure, *_args: Any, **_kwargs: Any
+        ) -> str:
+            figures.append(figure)
+            return "<div>chart</div>"
+
+        with patch.object(
+            self.generator, "_figure_to_html", side_effect=render_figure
+        ):
+            graph_html, available_months = (
+                self.generator.generate_monthly_expense_variance_chart(
+                    pd.DataFrame(records),
+                    target_month=target_month.strftime("%Y-%m"),
+                    include_plotlyjs=False,
+                )
+            )
+
+        figure = figures[0]
+        trace = figure.data[0]
+        self.assertEqual(list(trace.y), ["食費", "家賃"])
+        self.assertEqual(list(trace.x), [1500, -1000])
+        self.assertEqual(
+            [list(values) for values in trace.customdata],
+            [
+                [1000, 2500, 2500, "¥1,500"],
+                [5000, 4000, 4000, "-¥1,000"],
+            ],
+        )
+        self.assertIn(target_month.strftime("%Y-%m"), available_months)
+        self.assertIn(current_month.strftime("%Y-%m"), available_months)
+        self.assertIn("直前12か月平均", figure.layout.title.text)
+        self.assertEqual(figure.layout.xaxis.title.text, "")
+        self.assertEqual(figure.layout.yaxis.title.text, "")
+        self.assertTrue(figure.layout.xaxis.zeroline)
+        self.assertEqual(figure.layout.yaxis.type, "category")
+        self.assertEqual(figure.layout.yaxis.tickprefix, "")
+        self.assertEqual(figure.layout.yaxis.tickformat, "")
+        self.assertEqual(trace.orientation, "h")
+        self.assertTrue(figure.layout.xaxis.fixedrange)
+        self.assertEqual(figure.layout.height, 460)
+        self.assertEqual(figure.layout.margin.t, 90)
+        self.assertEqual(figure.layout.title.y, 0.95)
+        self.assertIn("%{customdata[3]}", trace.hovertemplate)
+        self.assertIn("%{customdata[2]:,.0f}", trace.hovertemplate)
+        self.assertEqual(graph_html, "<div>chart</div>")
+
+    def test_allows_comparison_with_one_prior_month(self) -> None:
+        current_month = pd.Timestamp.today().to_period("M")
+        target_month = current_month - 1
+        records = [
+            {
+                "date": (target_month - offset).start_time,
+                "expense_type": "食費",
+                "expense_amount": amount,
+            }
+            for offset, amount in ((1, 1000), (0, 2000))
+        ]
+        figures: list[go.Figure] = []
+
+        def render_figure(
+            figure: go.Figure, *_args: Any, **_kwargs: Any
+        ) -> str:
+            figures.append(figure)
+            return "<div>chart</div>"
+
+        with patch.object(
+            self.generator, "_figure_to_html", side_effect=render_figure
+        ):
+            graph_html, available_months = (
+                self.generator.generate_monthly_expense_variance_chart(
+                    pd.DataFrame(records),
+                    target_month=target_month.strftime("%Y-%m"),
+                    include_plotlyjs=False,
+                )
+            )
+
+        self.assertEqual(list(figures[0].data[0].x), [1000])
+        self.assertEqual(
+            [list(values) for values in figures[0].data[0].customdata],
+            [[1000, 2000, 2000, "¥1,000"]],
+        )
+        self.assertEqual(
+            available_months,
+            [current_month.strftime("%Y-%m"), target_month.strftime("%Y-%m")],
+        )
+        self.assertEqual(graph_html, "<div>chart</div>")
+
+    def test_projects_current_month_spending_to_month_end(self) -> None:
+        today = pd.Timestamp.today().normalize()
+        current_month = today.to_period("M")
+        records = [
+            {
+                "date": (current_month - offset).start_time,
+                "expense_type": "食費",
+                "expense_amount": amount,
+            }
+            for offset, amount in ((2, 1000), (1, 3000))
+        ]
+        records.append(
+            {
+                "date": today,
+                "expense_type": "食費",
+                "expense_amount": today.day * 100,
+            }
+        )
+        figures: list[go.Figure] = []
+
+        def render_figure(
+            figure: go.Figure, *_args: Any, **_kwargs: Any
+        ) -> str:
+            figures.append(figure)
+            return "<div>chart</div>"
+
+        with patch.object(
+            self.generator, "_figure_to_html", side_effect=render_figure
+        ):
+            graph_html, available_months = (
+                self.generator.generate_monthly_expense_variance_chart(
+                    pd.DataFrame(records), include_plotlyjs=False
+                )
+            )
+
+        figure = figures[0]
+        trace = figure.data[0]
+        projected = current_month.days_in_month * 100
+        self.assertEqual(available_months[0], current_month.strftime("%Y-%m"))
+        self.assertIn(
+            f"{current_month.year}年{current_month.month}月",
+            figure.layout.title.text,
+        )
+        self.assertNotIn("月末見込み", figure.layout.title.text)
+        self.assertEqual(list(trace.x), [projected - 2000])
+        self.assertEqual(
+            [list(values) for values in trace.customdata],
+            [[2000, today.day * 100, projected, f"¥{projected - 2000:,}"]],
+        )
+        self.assertIn("今月累計", trace.hovertemplate)
+        self.assertIn("月末見込み", trace.hovertemplate)
+        self.assertEqual(graph_html, "<div>chart</div>")
+
+
 class GraphGeneratorYAxisTicksTest(unittest.TestCase):
     def test_values_below_one_hundred_million_use_man_unit(self) -> None:
         generator = GraphGenerator.__new__(GraphGenerator)

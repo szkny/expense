@@ -28,6 +28,13 @@ const allChartConfigs = {
         })[view] || view,
     },
     {
+      id: "monthly-expense-variance",
+      endpoint: "/api/monthly_expense_variance_chart",
+      hasDropdown: true,
+      dateParam: "month",
+      optionLabel: (month) => month.replace("-", "年") + "月",
+    },
+    {
       id: "annual-fiscal-report",
       endpoint: "/api/annual_fiscal_report_chart",
       hasDropdown: true,
