@@ -3094,3 +3094,130 @@ html:not(.dark) .advisory-card {
   color: #334155;
   text-align: center;
 }
+
+/* Light mode blue theme */
+html:not(.dark) body {
+  background: #eff6ff;
+  color: #1e293b;
+}
+
+html:not(.dark) h1 {
+  color: #1d4ed8;
+}
+
+html:not(.dark) h2,
+html:not(.dark) h3 {
+  color: #1e3a5f;
+}
+
+html:not(.dark) hr {
+  border-top-color: #dbeafe;
+}
+
+html:not(.dark) .card {
+  border: 1px solid #d5e1f0;
+  background: #f1f5fb;
+  box-shadow: 0 2px 8px rgba(30, 64, 175, 0.1);
+}
+
+html:not(.dark) input,
+html:not(.dark) select,
+html:not(.dark) .asset-advice-chat-form textarea {
+  border-color: #bfdbfe;
+  background: #f8fbff;
+  color: #1e293b;
+}
+
+html:not(.dark) select {
+  border-color: #d5e1f0;
+  background: #f7f9fc;
+}
+
+html:not(.dark) select:focus {
+  border-color: #8da2bb;
+  box-shadow: 0 0 0 3px rgba(83, 109, 135, 0.16);
+}
+
+html:not(.dark) .small-btn,
+html:not(.dark) #menu-container {
+  background-color: rgba(239, 246, 255, 0.88);
+  border-color: #d5e1f0;
+}
+
+html:not(.dark) #recurring-expense-dialog,
+html:not(.dark) #asset-advice-dialog,
+html:not(.dark) #record-date-filter-dialog,
+html:not(.dark) #record-type-filter-dialog,
+html:not(.dark) #interrupt-sheets-sync-dialog,
+html:not(.dark) .no-spend-detail-dialog,
+html:not(.dark) .confirm {
+  border-color: #bfdbfe;
+  background-color: rgba(248, 251, 255, 0.97);
+  color: #1e293b;
+}
+
+html:not(.dark) .asset-advice-content,
+html:not(.dark) .asset-advice-chat,
+html:not(.dark) .asset-advice-chat-form textarea {
+  border-color: #dbeafe;
+  background: #f8fbff;
+}
+
+html:not(.dark) table {
+  background: #ffffff;
+}
+
+html:not(.dark) th,
+html:not(.dark) td {
+  border-bottom-color: #dbeafe;
+}
+
+html:not(.dark) thead th,
+html:not(.dark) th {
+  background: #eaf2ff;
+  color: #1e3a5f;
+}
+
+html:not(.dark) tr:nth-child(even),
+html:not(.dark) #record-container tbody tr.record-row-striped {
+  background: #f5f9ff;
+}
+
+html:not(.dark) #record-container tbody tr {
+  background: #ffffff;
+}
+
+html:not(.dark) .record-sync-section,
+html:not(.dark) .memo-suggestions {
+  border-color: #bfdbfe;
+  background: #f8fbff;
+}
+
+html:not(.dark) .memo-suggestions button:hover,
+html:not(.dark) .memo-suggestions button:focus,
+html:not(.dark) .record-type-option:hover {
+  background: #eaf2ff;
+}
+
+html:not(.dark) .btn-reload {
+  border-color: #d5e1f0;
+  background: #e9eef5;
+  color: #425a72;
+}
+
+html:not(.dark) .btn-reload:hover {
+  background: #dce4ee;
+  color: #344b63;
+}
+
+html:not(.dark) .btn:not(.secondary):not(:disabled),
+html:not(.dark) .btn-delete,
+html:not(.dark) .btn-edit {
+  background: #536d87;
+}
+
+html:not(.dark) .btn:not(.secondary):not(:disabled):hover,
+html:not(.dark) .btn-delete:hover,
+html:not(.dark) .btn-edit:hover {
+  background: #425a72;
+}

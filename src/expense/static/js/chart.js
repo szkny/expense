@@ -624,7 +624,7 @@ function initTradingViewChart() {
       timezone: "Asia/Tokyo",
       theme: theme,
       style: isIndicator ? "2" : "1",
-      backgroundColor: theme === "dark" ? "#1f2937" : "#ffffff",
+      backgroundColor: theme === "dark" ? "#1f2937" : "#f1f5fb",
       enable_publishing: false,
       hide_top_toolbar: false,
       save_image: false,

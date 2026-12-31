@@ -509,7 +509,7 @@ class GraphGenerator(Base):
             textfont=dict(
                 size=fontsize,
                 weight="bold",
-                color="#ffffff" if theme == "dark" else "#000000",
+                color="#ffffff" if theme == "dark" else "#4b5563",
             ),
             name="値ラベル",
             showlegend=True,
@@ -702,8 +702,8 @@ class GraphGenerator(Base):
             dragmode=False,
             legend=dict(orientation="h"),
             margin=dict(l=10, r=10, t=50, b=0),
-            paper_bgcolor="#1f2937" if theme == "dark" else "#ffffff",
-            plot_bgcolor="#1f2937" if theme == "dark" else "#ffffff",
+            paper_bgcolor="#1f2937" if theme == "dark" else "#f1f5fb",
+            plot_bgcolor="#1f2937" if theme == "dark" else "#f1f5fb",
             template="plotly_dark" if theme == "dark" else "plotly_white",
             uniformtext=uniformtext,
         )
@@ -1003,7 +1003,7 @@ class GraphGenerator(Base):
             align="center",
             font=dict(
                 size=20,
-                color="#ffffff" if theme == "dark" else "#000000",
+                color="#ffffff" if theme == "dark" else "#4b5563",
             ),
         )
 
@@ -1933,7 +1933,7 @@ class GraphGenerator(Base):
                 textangle=0,
                 textfont=dict(
                     size=14,
-                    color="#ffffff" if theme == "dark" else "#000000",
+                    color="#ffffff" if theme == "dark" else "#4b5563",
                 ),
                 constraintext="none",
                 hovertemplate=[
@@ -1969,7 +1969,7 @@ class GraphGenerator(Base):
                 textangle=0,
                 textfont=dict(
                     size=14,
-                    color="#ffffff" if theme == "dark" else "#000000",
+                    color="#ffffff" if theme == "dark" else "#4b5563",
                 ),
                 constraintext="none",
                 hovertemplate=[
@@ -2602,7 +2602,7 @@ class GraphGenerator(Base):
             font_size=16,
             showarrow=False,
             font=dict(
-                color="#ffffff" if theme == "dark" else "#000000",
+                color="#ffffff" if theme == "dark" else "#4b5563",
                 size=20,
                 weight="bold",
             ),
@@ -2687,7 +2687,7 @@ class GraphGenerator(Base):
                 texttemplate="%{customdata[0]}",
                 hovertemplate="%{customdata[1]}<extra></extra>",
                 textfont=dict(
-                    color="white" if theme == "dark" else "black",
+                    color="white" if theme == "dark" else "#4b5563",
                     size=18,
                 ),
                 textposition="middle center",
@@ -2799,7 +2799,7 @@ class GraphGenerator(Base):
                 text=f"{x[i]}<br>{opr[i]}¥{abs(v):,.0f}",
                 showarrow=False,
                 font=dict(
-                    size=10, color="#ffffff" if theme == "dark" else "#000000"
+                    size=10, color="#ffffff" if theme == "dark" else "#4b5563"
                 ),
             )
         fig.update_xaxes(showline=False, showticklabels=False, showgrid=False)
@@ -2879,7 +2879,7 @@ class GraphGenerator(Base):
             return ""
 
         line_color = "#60a5fa" if theme == "dark" else "#2563eb"
-        paper_color = "#1f2937" if theme == "dark" else "#ffffff"
+        paper_color = "#1f2937" if theme == "dark" else "#f1f5fb"
         fig = go.Figure(
             go.Scatter(
                 x=df_graph["date"],
@@ -3254,7 +3254,7 @@ class GraphGenerator(Base):
                 textfont=dict(
                     size=14,
                     weight="bold",
-                    color="#ffffff" if theme == "dark" else "#000000",
+                    color="#ffffff" if theme == "dark" else "#4b5563",
                 ),
                 hoverinfo="skip",
                 showlegend=True,
@@ -3404,7 +3404,7 @@ class GraphGenerator(Base):
             font=dict(
                 size=12,
                 weight="bold",
-                color="#ffffff" if theme == "dark" else "#000000",
+                color="#ffffff" if theme == "dark" else "#4b5563",
             ),
         )
         fig.add_hline(y=0, line_width=1, line_dash="dot", line_color="#888888")
@@ -3570,7 +3570,7 @@ class GraphGenerator(Base):
                 textfont=dict(
                     size=11,
                     weight="bold",
-                    color="#ffffff" if theme == "dark" else "#000000",
+                    color="#ffffff" if theme == "dark" else "#4b5563",
                 ),
                 hoverinfo="skip",
                 showlegend=False,
@@ -3602,7 +3602,7 @@ class GraphGenerator(Base):
                 textfont=dict(
                     size=12,
                     weight="bold",
-                    color="#ffffff" if theme == "dark" else "#000000",
+                    color="#ffffff" if theme == "dark" else "#4b5563",
                 ),
                 legendgroup="drawdown_rate",
                 hoverinfo="skip",

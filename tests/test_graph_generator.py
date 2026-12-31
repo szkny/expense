@@ -28,6 +28,26 @@ def capture_chart_figure(
     return figures[0], chart_html, render
 
 
+class GraphGeneratorLayoutThemeTest(unittest.TestCase):
+    def test_light_layout_matches_card_background(self) -> None:
+        generator = GraphGenerator.__new__(GraphGenerator)
+        fig = go.Figure()
+
+        generator._update_layout(fig, "light")
+
+        self.assertEqual(fig.layout.paper_bgcolor, "#f1f5fb")
+        self.assertEqual(fig.layout.plot_bgcolor, "#f1f5fb")
+
+    def test_dark_layout_keeps_dark_background(self) -> None:
+        generator = GraphGenerator.__new__(GraphGenerator)
+        fig = go.Figure()
+
+        generator._update_layout(fig, "dark")
+
+        self.assertEqual(fig.layout.paper_bgcolor, "#1f2937")
+        self.assertEqual(fig.layout.plot_bgcolor, "#1f2937")
+
+
 class GraphGeneratorMonthlyDataFrameTest(unittest.TestCase):
     def test_empty_input_returns_monthly_columns(self) -> None:
         generator = GraphGenerator.__new__(GraphGenerator)
